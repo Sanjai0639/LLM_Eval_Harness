@@ -6,8 +6,9 @@
 @import "@fontsource/jetbrains-mono/700.css";
 
 :root {
-  --bg: #fffdf5;
-  --surface: #ffffff;
+  --bg: #efe7d6;
+  --surface: #faf3e3;
+  --surface-alt: #f2e9d5;
   --ink: #000000;
   --accent: #ffe03d;
   --mint: #7bf1a8;
@@ -34,8 +35,8 @@ body {
   margin: 0;
   background-color: var(--bg);
   background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(0, 0, 0, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.06) 1px, transparent 1px);
   background-size: 28px 28px;
   color: var(--ink);
   overflow-x: hidden;

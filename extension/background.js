@@ -13,7 +13,7 @@ async function getSettings() {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "evalh-check-selection",
-    title: "Check selected text with Litmus",
+    title: "Check selected text with LITMUS",
     contexts: ["selection"]
   });
 });

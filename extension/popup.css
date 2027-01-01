@@ -6,7 +6,7 @@
 body {
   margin: 0;
   width: 360px;
-  background: #FFFDF5;
+  background: #EFE7D6;
   color: #000000;
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 13px;
@@ -71,7 +71,7 @@ body {
 .field select,
 .field textarea {
   border: 2px solid #000000;
-  background: #FFFFFF;
+  background: #FAF3E3;
   padding: 6px 8px;
   font-family: ui-monospace, Menlo, monospace;
   font-size: 12px;
@@ -97,7 +97,7 @@ body {
 
 .btn {
   border: 2px solid #000000;
-  background: #FFFFFF;
+  background: #FAF3E3;
   box-shadow: 3px 3px 0 #000000;
   padding: 8px 12px;
   font-size: 12px;

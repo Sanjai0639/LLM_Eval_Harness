@@ -170,7 +170,7 @@ export default function OverviewPage({
           <p className="type-16 m-0 font-bold">
             Sample preview — run <code className="font-mono-code">litmus run --suite all</code> for real results.
           </p>
-          <span className="border-2 border-black bg-white px-2.5 py-0.5 text-xs font-bold uppercase">
+          <span className="border-2 border-black bg-[#FAF3E3] px-2.5 py-0.5 text-xs font-bold uppercase">
             SAMPLE
           </span>
         </div>
@@ -207,14 +207,14 @@ export default function OverviewPage({
           </div>
 
           <div className="mt-6 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3 border-[3px] border-black bg-white p-3">
+            <div className="flex flex-wrap items-center gap-3 border-[3px] border-black bg-[#FAF3E3] p-3">
               <select
                 aria-label="Select suite"
                 value={runSuite}
                 onChange={(e) =>
                   setRunSuite(e.target.value as "all" | "accuracy" | "hallucination" | "safety")
                 }
-                className="border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold uppercase"
+                className="border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold uppercase"
               >
                 <option value="all">All Suites (30)</option>
                 <option value="accuracy">Accuracy (10)</option>
@@ -230,7 +230,7 @@ export default function OverviewPage({
                   const meta = providers.find((p) => p.id === id);
                   setRunModel(meta?.default_model ?? "");
                 }}
-                className="border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold uppercase"
+                className="border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold uppercase"
               >
                 {providers.length > 0 ? (
                   providers.map((p) => (
@@ -255,7 +255,7 @@ export default function OverviewPage({
                   aria-label="Select target model"
                   value={activeModels.includes(runModel) ? runModel : activeModels[0]}
                   onChange={(e) => setRunModel(e.target.value)}
-                  className="font-mono-code border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold"
+                  className="font-mono-code border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold"
                 >
                   {activeModels.map((m) => (
                     <option key={m} value={m}>
@@ -275,14 +275,14 @@ export default function OverviewPage({
               </button>
               <Link
                 to="/live"
-                className="border-[3px] border-black bg-white px-3 py-2 text-xs font-bold uppercase text-black no-underline hover:bg-[#FFE03D]"
+                className="border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-xs font-bold uppercase text-black no-underline hover:bg-[#FFE03D]"
               >
                 Live Check →
               </Link>
             </div>
 
             {liveProgress && (
-              <div className="border-[3px] border-black bg-white p-3">
+              <div className="border-[3px] border-black bg-[#FAF3E3] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase">
                   <span>
                     Live Stream: {liveProgress.completed}/{liveProgress.total} ({liveProgress.lastCase})
@@ -291,7 +291,7 @@ export default function OverviewPage({
                     {liveProgress.passes} PASS · {liveProgress.fails} FAIL · {liveProgress.errors} ERR
                   </span>
                 </div>
-                <div className="mt-2 h-4 w-full border-2 border-black bg-[#F4F4F0]">
+                <div className="mt-2 h-4 w-full border-2 border-black bg-[#EFE7D6]">
                   <div
                     className="h-full bg-[#FFE03D] transition-all duration-100"
                     style={{
@@ -332,7 +332,7 @@ export default function OverviewPage({
           initial={reducedMotion ? false : { y: 14 }}
           animate={{ y: 0 }}
           transition={{ duration: revealDuration, delay: reducedMotion ? 0 : 0.06 }}
-          className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-white md:col-span-6 lg:col-span-5"
+          className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-[#FAF3E3] md:col-span-6 lg:col-span-5"
         >
           <div
             className={`flex items-center justify-between border-b-[3px] border-black px-6 py-3 ${
@@ -356,7 +356,7 @@ export default function OverviewPage({
               </div>
             )}
           </div>
-          <div className="grid grid-cols-3 gap-3 border-t-[3px] border-black bg-[#FFFDF5] px-6 py-4 text-xs font-bold uppercase">
+          <div className="grid grid-cols-3 gap-3 border-t-[3px] border-black bg-[#F2E9D5] px-6 py-4 text-xs font-bold uppercase">
             <div>
               <div>Passes</div>
               <div className="type-21 mt-0.5 inline-block border-2 border-black bg-[#7BF1A8] px-1.5 tabular-nums">
@@ -383,7 +383,7 @@ export default function OverviewPage({
       <section ref={splitAnchorRef} className="mt-8">
         <Suspense
           fallback={
-            <div className="border-[3px] border-black bg-white p-6 text-xs font-bold uppercase">
+            <div className="border-[3px] border-black bg-[#FAF3E3] p-6 text-xs font-bold uppercase">
               Loading case block visualization...
             </div>
           }
@@ -414,7 +414,7 @@ export default function OverviewPage({
                 duration: revealDuration,
                 delay: reducedMotion ? 0 : 0.12 + idx * 0.06,
               }}
-              className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-white md:col-span-3 lg:col-span-3"
+              className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-[#FAF3E3] md:col-span-3 lg:col-span-3"
             >
               <div
                 className={`border-b-[3px] border-black px-5 py-2.5 flex items-center justify-between ${
@@ -423,7 +423,7 @@ export default function OverviewPage({
               >
                 <span className="type-12 font-bold uppercase tracking-widest">{cat.label}</span>
                 {isWeak && (
-                  <span className="border-2 border-black bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                  <span className="border-2 border-black bg-[#FAF3E3] px-1.5 py-0.5 text-[10px] font-bold uppercase">
                     ALERT
                   </span>
                 )}
@@ -433,7 +433,7 @@ export default function OverviewPage({
                   {val !== null && val !== undefined ? `${val.toFixed(1)}%` : "N/A"}
                 </div>
               </div>
-              <div className="flex items-center justify-between border-t-[3px] border-black bg-[#FFFDF5] px-5 py-3">
+              <div className="flex items-center justify-between border-t-[3px] border-black bg-[#F2E9D5] px-5 py-3">
                 <span className="type-12 font-medium">{cat.blurb}</span>
                 {cat.key !== "consistency" && (
                   <Link
@@ -451,7 +451,7 @@ export default function OverviewPage({
 
       {/* Multi-Model Comparison Table when multiple runs exist */}
       {runs.length > 1 && (
-        <section className="mt-10 border-[3px] border-black bg-white p-6">
+        <section className="mt-10 border-[3px] border-black bg-[#FAF3E3] p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-black pb-3">
             <h2 className="type-28 m-0 font-bold uppercase">Model Comparison</h2>
             <span className="type-12 font-bold uppercase">{runs.length} recorded runs</span>
@@ -475,7 +475,7 @@ export default function OverviewPage({
                   return (
                     <tr
                       key={r.run_id}
-                      className={isCurrent ? "bg-[#FFE03D]" : "hover:bg-[#FFFDF5]"}
+                      className={isCurrent ? "bg-[#FFE03D]" : "hover:bg-[#F2E9D5]"}
                     >
                       <td className="font-mono-code border-[3px] border-black px-3 py-2 text-xs font-bold">
                         {r.target_provider}:{r.target_model}
@@ -500,7 +500,7 @@ export default function OverviewPage({
                         <button
                           type="button"
                           onClick={() => onSelectRun?.(r.run_id)}
-                          className="border-2 border-black bg-white px-2.5 py-1 text-xs font-bold uppercase cursor-pointer hover:bg-[#7BF1A8]"
+                          className="border-2 border-black bg-[#FAF3E3] px-2.5 py-1 text-xs font-bold uppercase cursor-pointer hover:bg-[#7BF1A8]"
                         >
                           {isCurrent ? "Active" : "Load"}
                         </button>
@@ -515,7 +515,7 @@ export default function OverviewPage({
       )}
 
       {/* Changes since last run (fixed cases only) */}
-      <section className="mt-10 border-[3px] border-black bg-white p-6">
+      <section className="mt-10 border-[3px] border-black bg-[#FAF3E3] p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-black pb-3">
           <h2 className="type-28 m-0 font-bold uppercase">
             Changes Since Previous Run (Fixed Cases Only)

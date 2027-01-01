@@ -113,7 +113,7 @@ function StaticSvgFallback({
   const height = rows * (size + gap) + 24;
 
   return (
-    <div className="relative border-[3px] border-black bg-white p-4">
+    <div className="relative border-[3px] border-black bg-[#FAF3E3] p-4">
       <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase">
         <span>{displayBlocks.length} Cases</span>
         <span>{hovered ? hovered : "Click yellow blocks to inspect"}</span>
@@ -369,7 +369,7 @@ export default function HeroBlockWall({
   }
 
   return (
-    <div className="relative border-[3px] border-black bg-white">
+    <div className="relative border-[3px] border-black bg-[#FAF3E3]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#72EFDD] px-4 py-2 text-xs font-bold uppercase">
         <span>
           {blocks.length} Cases — click yellow blocks to inspect

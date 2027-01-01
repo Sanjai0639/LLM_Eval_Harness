@@ -106,7 +106,7 @@ export default function RunDetailPage({
           )}
           <Link
             to="/"
-            className="brutal-btn bg-white px-4 py-2 text-xs font-bold uppercase text-black no-underline"
+            className="brutal-btn bg-[#FAF3E3] px-4 py-2 text-xs font-bold uppercase text-black no-underline"
           >
             ← Back to Overview
           </Link>
@@ -116,7 +116,7 @@ export default function RunDetailPage({
       {/* Sliding Filter Controls */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div
-          className="inline-flex border-[3px] border-black bg-white p-1"
+          className="inline-flex border-[3px] border-black bg-[#FAF3E3] p-1"
           role="group"
           aria-label="Filter by status"
         >
@@ -143,7 +143,7 @@ export default function RunDetailPage({
         </div>
 
         <div
-          className="inline-flex flex-wrap border-[3px] border-black bg-white p-1"
+          className="inline-flex flex-wrap border-[3px] border-black bg-[#FAF3E3] p-1"
           role="group"
           aria-label="Filter by category"
         >
@@ -172,7 +172,7 @@ export default function RunDetailPage({
 
       {/* Results Table */}
       {data.cases.length === 0 ? (
-        <div className="mt-6 border-[3px] border-black bg-white p-8">
+        <div className="mt-6 border-[3px] border-black bg-[#FAF3E3] p-8">
           <p className="type-21 m-0 font-bold uppercase">No matching cases.</p>
           <button
             type="button"
@@ -183,7 +183,7 @@ export default function RunDetailPage({
           </button>
         </div>
       ) : (
-        <div className="mt-6 overflow-x-auto border-[3px] border-black bg-white">
+        <div className="mt-6 overflow-x-auto border-[3px] border-black bg-[#FAF3E3]">
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-black text-left text-xs font-bold uppercase text-white">
@@ -232,19 +232,19 @@ export default function RunDetailPage({
                       <td className="px-2.5 py-3 sm:px-3" onClick={(e) => e.stopPropagation()}>
                         <Link
                           to={`/runs/${encodeURIComponent(data.summary.run_id)}/cases/${encodeURIComponent(c.case_id)}`}
-                          className="border-2 border-black bg-white px-2.5 py-1 text-xs font-bold uppercase text-black no-underline hover:bg-black hover:text-white"
+                          className="border-2 border-black bg-[#FAF3E3] px-2.5 py-1 text-xs font-bold uppercase text-black no-underline hover:bg-black hover:text-white"
                         >
                           Open
                         </Link>
                       </td>
                     </tr>
                     {isExpanded && (
-                      <tr className="border-b-[3px] border-black bg-[#F4F4F0]">
+                      <tr className="border-b-[3px] border-black bg-[#F2E9D5]">
                         <td colSpan={7} className="p-4">
                           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                             <div className="lg:col-span-7">
                               <div className="text-xs font-bold uppercase">Model Answer</div>
-                              <pre className="font-mono-code mt-1 whitespace-pre-wrap break-words border-2 border-black bg-white p-3 text-xs">
+                              <pre className="font-mono-code mt-1 whitespace-pre-wrap break-words border-2 border-black bg-[#FAF3E3] p-3 text-xs">
                                 {c.model_answer ?? c.error_message ?? "(no output)"}
                               </pre>
                             </div>

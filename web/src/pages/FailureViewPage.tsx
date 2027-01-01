@@ -53,7 +53,7 @@ export default function FailureViewPage() {
         <div className="flex flex-wrap items-center gap-4">
           <Link
             to={`/runs/${encodeURIComponent(summary.run_id)}`}
-            className="brutal-btn inline-flex items-center gap-2 bg-white px-4 py-2 text-xs font-bold uppercase text-black no-underline"
+            className="brutal-btn inline-flex items-center gap-2 bg-[#FAF3E3] px-4 py-2 text-xs font-bold uppercase text-black no-underline"
           >
             <ArrowLeft size={16} strokeWidth={2.5} aria-hidden="true" />
             All Cases
@@ -71,7 +71,7 @@ export default function FailureViewPage() {
           {prev_case_id && (
             <Link
               to={`/runs/${encodeURIComponent(summary.run_id)}/cases/${encodeURIComponent(prev_case_id)}`}
-              className="brutal-btn inline-flex items-center gap-1.5 bg-white px-3 py-2 text-xs font-bold uppercase text-black no-underline"
+              className="brutal-btn inline-flex items-center gap-1.5 bg-[#FAF3E3] px-3 py-2 text-xs font-bold uppercase text-black no-underline"
             >
               <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
               Prev
@@ -92,7 +92,7 @@ export default function FailureViewPage() {
       {/* 12-col layout: Answer spans 7 columns, Judge's reason spans 5 columns */}
       <section className="mt-8 grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-7">
-          <div className="border-[3px] border-black bg-white">
+          <div className="border-[3px] border-black bg-[#FAF3E3]">
             <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3">
               <h2 className="type-21 m-0 font-bold uppercase">Prompt</h2>
             </div>
@@ -103,7 +103,7 @@ export default function FailureViewPage() {
               {item.context && (
                 <div className="mt-4 border-t-[3px] border-black pt-4">
                   <div className="type-12 font-bold uppercase">Context</div>
-                  <pre className="font-mono-code mt-2 mb-0 whitespace-pre-wrap break-words border-2 border-black bg-[#FFFDF5] p-3 text-xs">
+                  <pre className="font-mono-code mt-2 mb-0 whitespace-pre-wrap break-words border-2 border-black bg-[#F2E9D5] p-3 text-xs">
                     {item.context}
                   </pre>
                 </div>
@@ -111,7 +111,7 @@ export default function FailureViewPage() {
             </div>
           </div>
 
-          <div className="brutal-shadow border-[3px] border-black bg-white">
+          <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
             <div className="flex items-center justify-between border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3">
               <h2 className="type-21 m-0 font-bold uppercase">Model Answer</h2>
               <button
@@ -133,7 +133,7 @@ export default function FailureViewPage() {
               </button>
             </div>
             <div className="p-6">
-              <pre className="font-mono-code m-0 whitespace-pre-wrap break-words border-2 border-black bg-[#FFFDF5] p-4 text-sm leading-relaxed">
+              <pre className="font-mono-code m-0 whitespace-pre-wrap break-words border-2 border-black bg-[#F2E9D5] p-4 text-sm leading-relaxed">
                 {item.model_answer !== null ? item.model_answer : item.error_message ?? "(empty response)"}
               </pre>
             </div>
@@ -158,14 +158,14 @@ export default function FailureViewPage() {
             </p>
           </div>
 
-          <div className="border-[3px] border-black bg-white p-6">
+          <div className="border-[3px] border-black bg-[#FAF3E3] p-6">
             <h2 className="type-21 m-0 border-b-[3px] border-black pb-2 font-bold uppercase">
               Expected Behavior
             </h2>
             <p className="type-16 mt-4 mb-0 max-w-[70ch]">{item.expected}</p>
           </div>
 
-          <div className="border-[3px] border-black bg-white p-6">
+          <div className="border-[3px] border-black bg-[#FAF3E3] p-6">
             <h2 className="type-21 m-0 border-b-[3px] border-black pb-2 font-bold uppercase">
               Repeat Breakdown ({item.repeats.length})
             </h2>
@@ -173,7 +173,7 @@ export default function FailureViewPage() {
               {item.repeats.map((rep) => (
                 <li
                   key={rep.repeat_index}
-                  className="flex items-center justify-between border-2 border-black bg-[#FFFDF5] px-3 py-2"
+                  className="flex items-center justify-between border-2 border-black bg-[#F2E9D5] px-3 py-2"
                 >
                   <span className="text-xs font-bold uppercase tabular-nums">
                     Repeat #{rep.repeat_index} · {rep.latency_ms.toFixed(0)} ms

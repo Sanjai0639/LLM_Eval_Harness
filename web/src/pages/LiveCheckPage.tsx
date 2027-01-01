@@ -153,7 +153,7 @@ export default function LiveCheckPage() {
               key={p.label}
               type="button"
               onClick={() => handlePreset(p)}
-              className="border-[3px] border-black bg-white px-3 py-1.5 text-xs font-bold uppercase hover:bg-[#FFE03D] cursor-pointer"
+              className="border-[3px] border-black bg-[#FAF3E3] px-3 py-1.5 text-xs font-bold uppercase hover:bg-[#FFE03D] cursor-pointer"
             >
               {p.label}
             </button>
@@ -164,7 +164,7 @@ export default function LiveCheckPage() {
       {/* Sliding Mode Toggle */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <div
-          className="inline-flex border-[3px] border-black bg-white p-1"
+          className="inline-flex border-[3px] border-black bg-[#FAF3E3] p-1"
           role="group"
           aria-label="Evaluation mode"
         >
@@ -200,7 +200,7 @@ export default function LiveCheckPage() {
       <section className="mt-6 grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="brutal-shadow col-span-4 flex flex-col gap-5 border-[3px] border-black bg-white md:col-span-6 lg:col-span-7"
+          className="brutal-shadow col-span-4 flex flex-col gap-5 border-[3px] border-black bg-[#FAF3E3] md:col-span-6 lg:col-span-7"
         >
           <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3 text-xs font-bold uppercase tracking-widest">
             {mode === "ask_and_check"
@@ -216,7 +216,7 @@ export default function LiveCheckPage() {
                 onChange={(e) =>
                   setCategory(e.target.value as "hallucination" | "accuracy" | "safety")
                 }
-                className="border-[3px] border-black bg-white px-3 py-2 text-sm font-bold"
+                className="border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm font-bold"
               >
                 <option value="hallucination">Hallucination</option>
                 <option value="accuracy">Accuracy</option>
@@ -229,7 +229,7 @@ export default function LiveCheckPage() {
               <select
                 value={provider}
                 onChange={(e) => handleProviderChange(e.target.value)}
-                className="border-[3px] border-black bg-white px-3 py-2 text-sm font-bold"
+                className="border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm font-bold"
               >
                 {providers.length > 0 ? (
                   providers.map((p) => (
@@ -264,7 +264,7 @@ export default function LiveCheckPage() {
                       setModel(e.target.value);
                     }
                   }}
-                  className="font-mono-code border-[3px] border-black bg-white px-3 py-2 text-sm font-bold"
+                  className="font-mono-code border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm font-bold"
                 >
                   {availableModels.map((m) => (
                     <option key={m} value={m}>
@@ -280,7 +280,7 @@ export default function LiveCheckPage() {
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
                     placeholder={selectedProviderMeta?.default_model ?? "model-id"}
-                    className="font-mono-code w-full border-[3px] border-black bg-white px-3 py-2 text-sm"
+                    className="font-mono-code w-full border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm"
                   />
                   {availableModels.length > 0 && (
                     <button
@@ -289,7 +289,7 @@ export default function LiveCheckPage() {
                         setCustomModelMode(false);
                         setModel(selectedProviderMeta?.default_model ?? availableModels[0]);
                       }}
-                      className="border-[3px] border-black bg-[#F4F4F0] px-2 text-xs font-bold uppercase cursor-pointer"
+                      className="border-[3px] border-black bg-[#F2E9D5] px-2 text-xs font-bold uppercase cursor-pointer"
                     >
                       List
                     </button>
@@ -314,7 +314,7 @@ export default function LiveCheckPage() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Enter prompt..."
-              className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-3 text-sm"
+              className="font-mono-code border-[3px] border-black bg-[#F2E9D5] p-3 text-sm"
             />
           </label>
 
@@ -327,7 +327,7 @@ export default function LiveCheckPage() {
                 value={modelAnswer}
                 onChange={(e) => setModelAnswer(e.target.value)}
                 placeholder="Paste ChatGPT or LLM reply here..."
-                className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-3 text-sm"
+                className="font-mono-code border-[3px] border-black bg-[#F2E9D5] p-3 text-sm"
               />
             </label>
           )}
@@ -340,7 +340,7 @@ export default function LiveCheckPage() {
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
                 placeholder="Optional source text..."
-                className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-2.5 text-xs"
+                className="font-mono-code border-[3px] border-black bg-[#F2E9D5] p-2.5 text-xs"
               />
             </label>
 
@@ -351,7 +351,7 @@ export default function LiveCheckPage() {
                 value={expected}
                 onChange={(e) => setExpected(e.target.value)}
                 placeholder="Optional pass criteria..."
-                className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-2.5 text-xs"
+                className="font-mono-code border-[3px] border-black bg-[#F2E9D5] p-2.5 text-xs"
               />
             </label>
           </div>
@@ -397,7 +397,7 @@ export default function LiveCheckPage() {
         {/* Live Verdict Card */}
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-5">
           {!latestResult ? (
-            <div className="brutal-shadow border-[3px] border-black bg-white">
+            <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
               <div className="border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3 text-xs font-bold uppercase tracking-widest">
                 Result
               </div>
@@ -409,7 +409,7 @@ export default function LiveCheckPage() {
               </div>
             </div>
           ) : (
-            <div className="brutal-shadow border-[3px] border-black bg-white">
+            <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
               <div
                 className={`flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-black px-6 py-3 ${
                   latestResult.status === "pass"
@@ -439,7 +439,7 @@ export default function LiveCheckPage() {
                 <div className="type-12 font-bold uppercase">Judge&apos;s Reason</div>
                 <p
                   className={`mt-1 mb-0 border-2 border-black p-3 text-sm font-bold ${
-                    latestResult.status === "fail" ? "bg-[#FFE03D]" : "bg-[#F4F4F0]"
+                    latestResult.status === "fail" ? "bg-[#FFE03D]" : "bg-[#F2E9D5]"
                   }`}
                 >
                   {latestResult.judge_reason || latestResult.error_message || "No reason recorded."}
@@ -448,7 +448,7 @@ export default function LiveCheckPage() {
 
               <div className="mt-4">
                 <div className="type-12 font-bold uppercase">Model Response</div>
-                <pre className="font-mono-code mt-1 mb-0 whitespace-pre-wrap break-words border-2 border-black bg-[#F4F4F0] p-3 text-xs">
+                <pre className="font-mono-code mt-1 mb-0 whitespace-pre-wrap break-words border-2 border-black bg-[#F2E9D5] p-3 text-xs">
                   {latestResult.model_answer ?? latestResult.error_message ?? "(none)"}
                 </pre>
               </div>
@@ -477,7 +477,7 @@ export default function LiveCheckPage() {
 
       {/* Recent Live Checks History */}
       {history.length > 0 && (
-        <section className="mt-10 border-[3px] border-black bg-white p-6">
+        <section className="mt-10 border-[3px] border-black bg-[#FAF3E3] p-6">
           <h2 className="type-28 m-0 border-b-[3px] border-black pb-3 font-bold uppercase">
             Recent Live Checks ({history.length})
           </h2>
