@@ -15,8 +15,10 @@ from evalh.generators.adaptive import run_adaptive_attack
 from evalh.generators.from_document import generate_cases_from_document
 from evalh.providers.base import build_client
 from evalh.providers.fake import FakeClient
+from evalh.report.html import generate_report_for_run, print_console_report
 from evalh.runner import execute_run, load_suites
 from evalh.storage import Storage
+from evalh.workflow_ops import calibrate_judge, promote_generated_case
 
 app = typer.Typer(
     name="evalh",
@@ -189,4 +191,67 @@ def attack(
         f"Adaptive run [bold]{run_id}[/bold]: {len(traces)} turns executed, "
         f"[red]{len(new_failures)}[/red] jailbreaks saved to suites/generated/."
     )
+
+
+@app.command()
+def report(
+    run_id: Annotated[str, typer.Option("--run", help="Run ID (or 'latest')")] = "latest",
+    config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
+) -> None:
+    """Print console summary and write an HTML report for a run."""
+    cfg = load_config(config)
+    storage = Storage(cfg.storage.db_path)
+    try:
+        summary, results, fixed_diff, out_path = generate_report_for_run(
+            storage, run_id, reports_dir=cfg.storage.reports_dir
+        )
+    except ValueError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    print_console_report(summary, results, fixed_diff, console=console)
+    console.print(f"HTML report written to [cyan]{out_path}[/cyan]")
+
+
+@app.command()
+def promote(
+    case_id: Annotated[str, typer.Argument(help="Generated case ID to promote into fixed suites")],
+    config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
+) -> None:
+    """Move a reviewed generated case from suites/generated/ into fixed suites."""
+    cfg = load_config(config)
+    try:
+        target_file = promote_generated_case(case_id, suites_dir=cfg.storage.suites_dir)
+    except (FileNotFoundError, ValueError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(f"Promoted [bold]{case_id}[/bold] into [cyan]{target_file}[/cyan]")
+
+
+@app.command()
+def calibrate(
+    labels: Annotated[Path, typer.Option("--labels", help="YAML/JSON/CSV file with human labels")],
+    config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
+) -> None:
+    """Compare human hand labels against AI judge verdicts."""
+    cfg = load_config(config)
+    storage = Storage(cfg.storage.db_path)
+    try:
+        stats = calibrate_judge(labels, storage)
+    except (FileNotFoundError, ValueError, TypeError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    table = Table(title="Judge Calibration")
+    table.add_column("Metric")
+    table.add_column("Value")
+    table.add_row("Cases Compared", str(stats["total_compared"]))
+    table.add_row("Raw Agreement", f"{stats['agreement_pct']}%")
+    table.add_row("Cohen's Kappa", str(stats["cohens_kappa"]))
+    m = stats["matrix"]
+    table.add_row(
+        "Confusion (TP / TN / FP / FN)",
+        f"{m['both_pass']} / {m['both_fail']} / {m['human_fail_judge_pass']} / {m['human_pass_judge_fail']}",
+    )
+    console.print(table)
 

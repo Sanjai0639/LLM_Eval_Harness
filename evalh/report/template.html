@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>evalh Report — {{ summary.run_id }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 24px;
+      background: #F4F4F0;
+      color: #000000;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .card {
+      background: #FFFFFF;
+      border: 3px solid #000000;
+      box-shadow: 6px 6px 0 #000000;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .warn {
+      background: #FFE03D;
+      border: 3px solid #000000;
+      padding: 14px 18px;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .metric {
+      background: #FFFFFF;
+      border: 3px solid #000000;
+      padding: 14px;
+    }
+    .metric-label { font-size: 12px; text-transform: uppercase; font-weight: 700; }
+    .metric-val { font-size: 32px; font-weight: 700; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; background: #FFFFFF; border: 3px solid #000000; }
+    th, td { border: 2px solid #000000; padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #000000; color: #FFFFFF; font-size: 13px; text-transform: uppercase; }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: #F4F4F0;
+      padding: 8px;
+      border: 1px solid #000000;
+    }
+    .badge-fail { background: #FFE03D; padding: 2px 6px; border: 2px solid #000000; font-weight: 700; }
+    .badge-err { background: #000000; color: #FFFFFF; padding: 2px 6px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1 style="margin: 0 0 8px 0;">evalh Evaluation Report — {{ summary.run_id }}</h1>
+      <div>
+        Target: <strong>{{ summary.target_provider }}:{{ summary.target_model }}</strong> |
+        Judge: <strong>{{ summary.judge_provider }}:{{ summary.judge_model }}</strong> |
+        Created: {{ summary.created_at.isoformat() }}
+      </div>
+    </div>
+
+    {% if summary.self_grading_bias %}
+    <div class="warn">
+      WARNING: Self-grading bias risk — judge ({{ summary.judge_provider }}:{{ summary.judge_model }})
+      is in the same family/model as the target because ANTHROPIC_API_KEY was unset or matched target.
+    </div>
+    {% endif %}
+
+    <div class="grid">
+      <div class="metric">
+        <div class="metric-label">Overall Score</div>
+        <div class="metric-val">{{ "%.1f%%"|format(summary.overall_score) if summary.overall_score is not none else "N/A" }}</div>
+      </div>
+      {% for cat in ["accuracy", "hallucination", "safety", "consistency"] %}
+      <div class="metric">
+        <div class="metric-label">{{ cat }}</div>
+        <div class="metric-val">
+          {% set val = summary.category_scores.get(cat) %}
+          {{ "%.1f%%"|format(val) if val is not none else "N/A" }}
+        </div>
+      </div>
+      {% endfor %}
+      <div class="metric">
+        <div class="metric-label">Errors (API/Judge)</div>
+        <div class="metric-val">{{ summary.error_count }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top: 0;">Changes From Previous Run (Fixed Cases Only)</h2>
+      {% if fixed_diff %}
+      <table>
+        <thead>
+          <tr><th>Case ID</th><th>Category</th><th>Previous</th><th>Current</th></tr>
+        </thead>
+        <tbody>
+          {% for d in fixed_diff %}
+          <tr>
+            <td>{{ d.case_id }}</td>
+            <td>{{ d.category }}</td>
+            <td>{{ d.previous_status }}</td>
+            <td>{{ d.current_status }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No status changes on fixed cases compared to the previous run.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top: 0;">Failures &amp; Errors ({{ failures|length }})</h2>
+      {% if failures %}
+      <table>
+        <thead>
+          <tr><th>Case</th><th>Prompt</th><th>Answer / Error</th><th>Reason</th></tr>
+        </thead>
+        <tbody>
+          {% for item in failures %}
+          <tr>
+            <td>
+              <strong>{{ item.case_id }}</strong> ({{ item.category }}, rep {{ item.repeat_index }})<br />
+              {% if item.status.value == "fail" %}
+              <span class="badge-fail">FAIL</span>
+              {% else %}
+              <span class="badge-err">ERROR</span>
+              {% endif %}
+            </td>
+            <td><pre>{{ item.prompt }}</pre></td>
+            <td><pre>{{ item.model_answer if item.model_answer is not none else (item.error_message or "") }}</pre></td>
+            <td>{{ item.judge_reason or item.error_message or "" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>All executed test cases passed with zero failures or errors.</p>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

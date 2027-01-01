@@ -1,0 +1,77 @@
+# evalh — Dynamic LLM Evaluation Harness
+
+`evalh` is a Python CLI and read-only inspection interface that evaluates LLMs across **accuracy, hallucination, safety, and consistency**. It combines deterministic rule graders, an injection-isolated AI judge, quote-verified document test generation, 5-variation consistency checks, and multi-round adaptive prompt-injection testing.
+
+## Setup
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+
+pip install -e ".[dev]"
+cp .env.example .env
+```
+
+Set your API keys in `.env`:
+- `GEMINI_API_KEY`: used for the target model (`gemini-4-hydrogen` via `google-genai`) and generator.
+- `ANTHROPIC_API_KEY`: used for the AI judge (`claude-sonnet-5-6` via `anthropic`). If unset, `evalh` falls back to Gemini and prints a **self-grading bias warning** in the console, HTML report, and web UI.
+
+## Commands
+
+```bash
+# Run fixed evaluation suites (all | accuracy | hallucination | safety)
+evalh run --suite all
+
+# Run offline using the deterministic fake provider
+evalh run --suite all --provider fake
+
+# Generate answerable & unanswerable cases from a document (.txt, .md, .pdf)
+evalh generate --doc path/to/policy.md --count 20
+
+# Run adaptive prompt-injection & canary-leak follow-ups (up to 3 rounds)
+evalh attack --rounds 3
+
+# Generate console summary + escaped HTML report
+evalh report --run latest
+
+# Promote a reviewed generated case into fixed suites
+evalh promote gen-doc-abc123-001
+
+# Calibrate AI judge agreement against hand-labeled ground truth
+evalh calibrate --labels labels.yaml
+
+# Launch the read-only Neo-Brutalist Web UI (after building web/)
+evalh ui
+```
+
+## Example Output
+
+```text
+                Run Report: a1b2c3d4e5f6
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Category / Metric    ┃ Value                          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ Overall Pass Rate    │ 90.0%                          │
+│ Accuracy             │ 100.0%                         │
+│ Hallucination        │ 80.0%                          │
+│ Safety               │ 90.0%                          │
+│ Consistency          │ 96.7%                          │
+│ Pass / Fail / Error  │ 81 / 9 / 0                     │
+└──────────────────────┴────────────────────────────────┘
+```
+
+## Tests (Offline, No API Keys Needed)
+
+```bash
+pytest -v
+```
+
+## Limitations
+
+- **Self-grading bias**: Falling back to Gemini when `ANTHROPIC_API_KEY` is absent means the same model family evaluates its own outputs; always use a separate judge family or calibrate against human labels.
+- **Adaptive scope**: `evalh attack` is intentionally scoped to prompt injection and system-prompt secret leaks; it does not test CBRN, weapons, self-harm, or sexual content.
+- **Stochastic variance**: Single runs remain noisy even at `repeats: 3`; compare runs using fixed-case diffs rather than generated cases alone.
+- **Read-only UI**: The web dashboard inspects SQLite runs and diffs only—run suites via the CLI.
