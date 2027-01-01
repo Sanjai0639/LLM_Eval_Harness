@@ -129,7 +129,9 @@ def create_app(
                         "gemma-4-31b-it",
                         "gemma-4-26b-a4b-it",
                     ],
-                    "ready": bool(os.environ.get("GEMINI_API_KEY")),
+                    "ready": bool(
+                        os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+                    ),
                 },
                 {
                     "id": "openai",

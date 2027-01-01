@@ -33,24 +33,30 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 const SESSION_KEYS_STORAGE = "litmus_session_api_keys_v1";
 
-export function getSessionApiKey(provider: string): string {
+function readStoredKeyMap(): Record<string, string> {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEYS_STORAGE);
-    if (!raw) return "";
-    const map = JSON.parse(raw) as Record<string, string>;
-    return map[provider] ?? "";
+    const raw =
+      localStorage.getItem(SESSION_KEYS_STORAGE) ??
+      sessionStorage.getItem(SESSION_KEYS_STORAGE);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, string>;
   } catch {
-    return "";
+    return {};
   }
+}
+
+export function getSessionApiKey(provider: string): string {
+  return readStoredKeyMap()[provider] ?? "";
 }
 
 export function setSessionApiKey(provider: string, key: string): void {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEYS_STORAGE);
-    const map: Record<string, string> = raw ? JSON.parse(raw) : {};
+    const map = readStoredKeyMap();
     if (key.trim()) map[provider] = key.trim();
     else delete map[provider];
-    sessionStorage.setItem(SESSION_KEYS_STORAGE, JSON.stringify(map));
+    const serialized = JSON.stringify(map);
+    localStorage.setItem(SESSION_KEYS_STORAGE, serialized);
+    sessionStorage.setItem(SESSION_KEYS_STORAGE, serialized);
   } catch {
     // ignore
   }
@@ -67,7 +73,7 @@ export function formatProviderOptionLabel(
       ? activeKey
       : getSessionApiKey(provider.id);
   return sessionKey.trim()
-    ? `${provider.label} (SESSION KEY)`
+    ? `${provider.label} (READY · BROWSER)`
     : `${provider.label} (NEEDS KEY)`;
 }
 

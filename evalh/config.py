@@ -102,7 +102,7 @@ def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
 
         if (
             fb_provider == "gemini"
-            and not os.environ.get("GEMINI_API_KEY")
+            and not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
         ):
             for cand_prov, env_vars, default_mod in (
                 ("openai", ("OPENAI_API_KEY", "OPENAI_BASE_URL"), "gpt-4o-mini"),

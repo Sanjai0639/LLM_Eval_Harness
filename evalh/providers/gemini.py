@@ -26,7 +26,11 @@ class GeminiClient(LLMClient):
     ) -> None:
         self.provider_name = "gemini"
         self.model_name = model
-        resolved_key = api_key or os.environ.get("GEMINI_API_KEY")
+        resolved_key = (
+            api_key
+            or os.environ.get("GEMINI_API_KEY")
+            or os.environ.get("GOOGLE_API_KEY")
+        )
         if client is not None:
             self._client = client
         else:
