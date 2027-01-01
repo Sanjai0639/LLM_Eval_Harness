@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from evalh.config import load_config, resolve_judge_provider
+from evalh.generators.from_document import generate_cases_from_document
 from evalh.providers.base import build_client
 from evalh.providers.fake import FakeClient
 from evalh.runner import execute_run, load_suites
@@ -106,3 +107,29 @@ def run(
     table.add_row("Consistency", f"{consistency}%" if consistency is not None else "N/A")
     table.add_row("API Calls Used", str(summary.api_calls_used))
     console.print(table)
+
+
+@app.command()
+def generate(
+    doc: Annotated[Path, typer.Option("--doc", help="Source document (.txt, .md, .pdf)")],
+    count: Annotated[int, typer.Option("--count", help="Number of cases to generate")] = 20,
+    config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
+    provider: Annotated[
+        str | None,
+        typer.Option("--provider", help="Override generator provider (gemini|claude|fake)"),
+    ] = None,
+) -> None:
+    """Generate answerable and unanswerable test cases from a document."""
+    cfg = load_config(config)
+    gen_provider = provider or cfg.generator.provider
+    gen_client = build_client(gen_provider, cfg.generator.model)
+    accepted, rejected, saved_path = asyncio.run(
+        generate_cases_from_document(doc, gen_client, cfg, count=count, save=True)
+    )
+    console.print(
+        f"Generated [bold]{len(accepted)}[/bold] verified cases "
+        f"([yellow]{rejected}[/yellow] rejected for missing quote)."
+    )
+    if saved_path:
+        console.print(f"Saved to [cyan]{saved_path}[/cyan]")
+
