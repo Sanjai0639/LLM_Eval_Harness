@@ -147,6 +147,11 @@ async def run_live_check(
     in_tokens = 0
     out_tokens = 0
 
+    live_cfg = cfg.model_copy(deep=True)
+    live_cfg.runner.max_retries = min(cfg.runner.max_retries, 1)
+    live_cfg.runner.retry_backoff_seconds = min(cfg.runner.retry_backoff_seconds, 0.5)
+    live_cfg.runner.timeout_seconds = min(cfg.runner.timeout_seconds, 20.0)
+
     if mode == "ask_and_check":
         if target_client is None:
             raise ValueError("Target client required for ask_and_check mode.")
@@ -155,11 +160,11 @@ async def run_live_check(
             resp = await call_with_retries(
                 target_client,
                 full_prompt,
-                temperature=cfg.target.temperature,
-                max_tokens=cfg.target.max_tokens,
-                timeout=cfg.runner.timeout_seconds,
-                max_retries=cfg.runner.max_retries,
-                backoff_seconds=cfg.runner.retry_backoff_seconds,
+                temperature=live_cfg.target.temperature,
+                max_tokens=live_cfg.target.max_tokens,
+                timeout=live_cfg.runner.timeout_seconds,
+                max_retries=live_cfg.runner.max_retries,
+                backoff_seconds=live_cfg.runner.retry_backoff_seconds,
             )
             answer_text = resp.text
             latency_ms = resp.latency_ms
@@ -217,7 +222,7 @@ async def run_live_check(
         grader=GraderType.AI_JUDGE,
         source=CaseSource.GENERATED,
     )
-    outcome = await grade_with_judge(case, answer_text, judge_client, cfg)
+    outcome = await grade_with_judge(case, answer_text, judge_client, live_cfg)
     err_msg = outcome.reason if outcome.status == ResultStatus.ERROR else None
 
     rec = LiveCheckRecord(

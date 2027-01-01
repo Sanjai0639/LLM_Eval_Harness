@@ -41,20 +41,24 @@ export async function loadLiveChecks(): Promise<LiveCheckRecord[]> {
   return data.checks;
 }
 
-export async function submitLiveEvaluate(payload: {
-  prompt: string;
-  mode: "ask_and_check" | "verify_response";
-  category: "accuracy" | "hallucination" | "safety";
-  context?: string;
-  expected?: string;
-  model_answer?: string;
-  provider: string;
-  model?: string;
-}): Promise<LiveCheckRecord> {
+export async function submitLiveEvaluate(
+  payload: {
+    prompt: string;
+    mode: "ask_and_check" | "verify_response";
+    category: "accuracy" | "hallucination" | "safety";
+    context?: string;
+    expected?: string;
+    model_answer?: string;
+    provider: string;
+    model?: string;
+  },
+  signal?: AbortSignal
+): Promise<LiveCheckRecord> {
   const data = await fetchJson<{ check: LiveCheckRecord }>("/api/evaluate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    signal,
   });
   return data.check;
 }

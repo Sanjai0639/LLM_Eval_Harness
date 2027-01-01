@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { AlertTriangle, Play, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Play, ShieldCheck, Square } from "lucide-react";
 import { StatusBadge } from "../components/BrutalistUI";
 import { loadLiveChecks, loadProviders, submitLiveEvaluate } from "../data/api";
 import type { LiveCheckRecord, ProviderInfo } from "../types";
@@ -48,9 +48,20 @@ export default function LiveCheckPage() {
   const [modelAnswer, setModelAnswer] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [latestResult, setLatestResult] = useState<LiveCheckRecord | null>(null);
   const [history, setHistory] = useState<LiveCheckRecord[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!submitting) {
+      setElapsedSec(0);
+      return;
+    }
+    const timer = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [submitting]);
 
   useEffect(() => {
     void (async () => {
@@ -76,25 +87,37 @@ export default function LiveCheckPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim()) return;
+    if (!prompt.trim() || submitting) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setSubmitting(true);
     setSubmitError(null);
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
     try {
-      const rec = await submitLiveEvaluate({
-        prompt: prompt.trim(),
-        mode,
-        category,
-        context: context.trim() || undefined,
-        expected: expected.trim() || undefined,
-        model_answer: mode === "verify_response" ? modelAnswer : undefined,
-        provider,
-        model: model.trim() || undefined,
-      });
+      const rec = await submitLiveEvaluate(
+        {
+          prompt: prompt.trim(),
+          mode,
+          category,
+          context: context.trim() || undefined,
+          expected: expected.trim() || undefined,
+          model_answer: mode === "verify_response" ? modelAnswer : undefined,
+          provider,
+          model: model.trim() || undefined,
+        },
+        controller.signal
+      );
       setLatestResult(rec);
       setHistory((prev) => [rec, ...prev.slice(0, 19)]);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Live evaluation failed.");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setSubmitError("Request cancelled or timed out after 45s. Try gemini-2.5-flash or retry.");
+      } else {
+        setSubmitError(err instanceof Error ? err.message : "Live evaluation failed.");
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setSubmitting(false);
     }
   };
@@ -209,11 +232,19 @@ export default function LiveCheckPage() {
               <span>Model (Optional)</span>
               <input
                 type="text"
+                list="evalh-model-suggestions"
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder={selectedProviderMeta?.default_model ?? "default"}
                 className="font-mono-code border-[3px] border-black bg-white px-3 py-2 text-sm"
               />
+              <datalist id="evalh-model-suggestions">
+                <option value="gemini-4-hydrogen" />
+                <option value="gemini-2.5-flash" />
+                <option value="gemini-3.5-flash" />
+                <option value="gpt-4o-mini" />
+                <option value="claude-sonnet-5-6" />
+              </datalist>
             </label>
           </div>
 
@@ -280,7 +311,7 @@ export default function LiveCheckPage() {
             </div>
           )}
 
-          <div>
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={submitting}
@@ -289,15 +320,25 @@ export default function LiveCheckPage() {
               {mode === "ask_and_check" ? (
                 <>
                   <Play size={16} strokeWidth={3} aria-hidden="true" />
-                  {submitting ? "Asking & Grading..." : "Ask & Evaluate Live →"}
+                  {submitting ? `Asking & Grading... (${elapsedSec}s)` : "Ask & Evaluate Live →"}
                 </>
               ) : (
                 <>
                   <ShieldCheck size={16} strokeWidth={3} aria-hidden="true" />
-                  {submitting ? "Checking Response..." : "Verify Response →"}
+                  {submitting ? `Checking... (${elapsedSec}s)` : "Verify Response →"}
                 </>
               )}
             </button>
+            {submitting && (
+              <button
+                type="button"
+                onClick={() => abortRef.current?.abort()}
+                className="brutal-btn inline-flex items-center gap-1.5 bg-white px-4 py-3 text-xs font-bold uppercase text-black"
+              >
+                <Square size={14} strokeWidth={3} aria-hidden="true" />
+                Cancel
+              </button>
+            )}
           </div>
         </form>
 

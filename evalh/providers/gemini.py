@@ -35,7 +35,12 @@ class GeminiClient(LLMClient):
                     "GEMINI_API_KEY is not set in the environment.",
                     retryable=False,
                 )
-            self._client = genai.Client(api_key=resolved_key)
+            self._client = genai.Client(
+                api_key=resolved_key,
+                http_options=types.HttpOptions(
+                    retry_options=types.HttpRetryOptions(attempts=1)
+                ),
+            )
 
     async def generate(
         self,
@@ -50,6 +55,10 @@ class GeminiClient(LLMClient):
         config_kwargs: dict[str, Any] = {
             "temperature": temperature,
             "max_output_tokens": max_tokens,
+            "http_options": types.HttpOptions(
+                timeout=max(1000, int(timeout * 1000)),
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
         }
         if system_prompt:
             config_kwargs["system_instruction"] = system_prompt
