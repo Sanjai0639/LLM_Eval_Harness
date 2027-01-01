@@ -157,3 +157,28 @@ class CalibrationRecord(BaseModel):
     human_verdict: Literal["pass", "fail"]
     judge_verdict: Literal["pass", "fail"]
     notes: str = ""
+
+
+class LiveCheckRecord(BaseModel):
+    """Single live interactive evaluation/guardrail check."""
+
+    check_id: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    mode: Literal["ask_and_check", "verify_response"]
+    category: SuiteCategory = "hallucination"
+    target_provider: str
+    target_model: str
+    judge_provider: str
+    judge_model: str
+    self_grading_bias: bool = False
+    prompt: str
+    context: str | None = None
+    expected: str = ""
+    model_answer: str | None = None
+    status: ResultStatus
+    judge_reason: str = ""
+    error_message: str | None = None
+    latency_ms: float = 0.0
+    input_tokens: int = 0
+    output_tokens: int = 0
+

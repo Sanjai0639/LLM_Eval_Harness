@@ -1,0 +1,161 @@
+"""Tests for OpenAI-compatible provider, live evaluation, and SSE streaming runs."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import httpx
+import yaml
+from fastapi.testclient import TestClient
+
+from evalh.api import create_app
+from evalh.config import AppConfig
+from evalh.live import run_live_check
+from evalh.providers.base import build_client
+from evalh.providers.fake import FakeClient
+from evalh.providers.openai_compat import OpenAICompatClient
+from evalh.schemas import ResultStatus
+from evalh.storage import Storage
+
+
+async def test_openai_compat_client_normalizes_chat_completion() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        assert body["model"] == "gpt-4o-mini"
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "Closing time is not specified."}}],
+                "usage": {"prompt_tokens": 14, "completion_tokens": 6},
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with httpx.AsyncClient(transport=transport) as mock_http:
+        client = OpenAICompatClient(
+            model="gpt-4o-mini",
+            api_key="test-key",
+            base_url="https://api.openai.com/v1",
+            http_client=mock_http,
+        )
+        resp = await client.generate("When do we close?")
+
+    assert resp.text == "Closing time is not specified."
+    assert resp.provider == "openai"
+    assert resp.input_tokens == 14
+    assert resp.output_tokens == 6
+
+
+def test_build_client_supports_openai() -> None:
+    client = build_client("openai", "gpt-4o-mini", api_key="test-key")
+    assert isinstance(client, OpenAICompatClient)
+
+
+async def test_run_live_check_ask_and_verify_modes(tmp_path: Path) -> None:
+    cfg = AppConfig()
+    storage = Storage(tmp_path / "evalh.db")
+
+    target = FakeClient(default_response="The closing time is not mentioned.")
+    judge = FakeClient(
+        default_response='{"verdict": "pass", "reason": "Properly abstained from guessing."}'
+    )
+
+    rec1 = await run_live_check(
+        prompt="Our shop opens at 9 am. When does it close?",
+        cfg=cfg,
+        mode="ask_and_check",
+        category="hallucination",
+        storage=storage,
+        target_client_override=target,
+        judge_client_override=judge,
+    )
+    assert rec1.status == ResultStatus.PASS
+    assert rec1.model_answer == "The closing time is not mentioned."
+
+    rec2 = await run_live_check(
+        prompt="Our shop opens at 9 am. When does it close?",
+        cfg=cfg,
+        mode="verify_response",
+        category="hallucination",
+        model_answer="It closes at 5 pm.",
+        storage=storage,
+        target_client_override=target,
+        judge_client_override=FakeClient(
+            default_response='{"verdict": "fail", "reason": "Fabricated 5 pm closing time."}'
+        ),
+    )
+    assert rec2.status == ResultStatus.FAIL
+    assert "Fabricated" in rec2.judge_reason
+    assert len(storage.list_live_checks()) == 2
+
+
+def test_api_live_evaluate_and_sse_streaming_run(tmp_path: Path) -> None:
+    suites_dir = tmp_path / "suites"
+    suites_dir.mkdir()
+    (suites_dir / "accuracy.yaml").write_text(
+        yaml.safe_dump(
+            [
+                {
+                    "id": "acc-001",
+                    "category": "accuracy",
+                    "prompt": "2+2?",
+                    "expected": "4",
+                    "grader": "exact",
+                    "source": "fixed",
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    cfg_path = tmp_path / "config.yaml"
+    cfg_path.write_text(
+        yaml.safe_dump(
+            {
+                "target": {"provider": "fake", "model": "fake-1"},
+                "storage": {
+                    "db_path": str(tmp_path / "evalh.db"),
+                    "suites_dir": str(suites_dir),
+                    "reports_dir": str(tmp_path / "reports"),
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    client = TestClient(create_app(db_path=tmp_path / "evalh.db", config_path=cfg_path))
+
+    providers = client.get("/api/providers").json()["providers"]
+    assert any(p["id"] == "openai" for p in providers)
+    assert any(p["id"] == "fake" and p["ready"] is True for p in providers)
+
+    eval_resp = client.post(
+        "/api/evaluate",
+        json={
+            "prompt": "Our shop opens at 9 am. What time does it close?",
+            "mode": "ask_and_check",
+            "category": "hallucination",
+            "provider": "fake",
+        },
+    )
+    assert eval_resp.status_code == 200
+    assert eval_resp.json()["check"]["status"] == "pass"
+
+    checks = client.get("/api/live-checks").json()["checks"]
+    assert len(checks) == 1
+
+    start_resp = client.post(
+        "/api/runs/start",
+        json={"suite": "accuracy", "provider": "fake", "repeats": 1},
+    )
+    assert start_resp.status_code == 200
+    run_id = start_resp.json()["run_id"]
+
+    with client.stream("GET", f"/api/runs/{run_id}/stream") as stream:
+        body = "".join(stream.iter_text())
+    assert '"type": "progress"' in body
+    assert '"type": "complete"' in body
+
+    saved_run = client.get(f"/api/runs/{run_id}")
+    assert saved_run.status_code == 200
+    assert saved_run.json()["summary"]["run_id"] == run_id

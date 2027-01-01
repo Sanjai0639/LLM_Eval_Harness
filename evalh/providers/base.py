@@ -62,4 +62,8 @@ def build_client(
         from evalh.providers.claude import ClaudeClient
 
         return ClaudeClient(model=model, **kwargs)
+    if normalized in ("openai", "chatgpt", "openai-compatible"):
+        from evalh.providers.openai_compat import OpenAICompatClient
+
+        return OpenAICompatClient(model=model, **kwargs)
     raise ValueError(f"Unsupported provider: {provider!r}")

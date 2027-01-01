@@ -1,4 +1,11 @@
-import type { CaseDetailResponse, RunDetailResponse, RunSummary } from "../types";
+import type {
+  CaseDetailResponse,
+  LiveCheckRecord,
+  ProviderInfo,
+  RunDetailResponse,
+  RunProgressEvent,
+  RunSummary,
+} from "../types";
 import { getSampleCaseDetail, SAMPLE_RUN_DETAIL, SAMPLE_SUMMARY } from "./sampleData";
 
 export class ApiFetchError extends Error {
@@ -9,12 +16,84 @@ export class ApiFetchError extends Error {
   }
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
   if (!res.ok) {
-    throw new ApiFetchError(`Request failed (${res.status})`, res.status);
+    let detail = `Request failed (${res.status})`;
+    try {
+      const body = (await res.json()) as { detail?: string };
+      if (body.detail) detail = body.detail;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new ApiFetchError(detail, res.status);
   }
   return (await res.json()) as T;
+}
+
+export async function loadProviders(): Promise<ProviderInfo[]> {
+  const data = await fetchJson<{ providers: ProviderInfo[] }>("/api/providers");
+  return data.providers;
+}
+
+export async function loadLiveChecks(): Promise<LiveCheckRecord[]> {
+  const data = await fetchJson<{ checks: LiveCheckRecord[] }>("/api/live-checks");
+  return data.checks;
+}
+
+export async function submitLiveEvaluate(payload: {
+  prompt: string;
+  mode: "ask_and_check" | "verify_response";
+  category: "accuracy" | "hallucination" | "safety";
+  context?: string;
+  expected?: string;
+  model_answer?: string;
+  provider: string;
+  model?: string;
+}): Promise<LiveCheckRecord> {
+  const data = await fetchJson<{ check: LiveCheckRecord }>("/api/evaluate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return data.check;
+}
+
+export async function startLiveRun(payload: {
+  suite: "all" | "accuracy" | "hallucination" | "safety";
+  provider: string;
+  model?: string;
+  repeats: number;
+}): Promise<{ run_id: string; total_executions: number }> {
+  return fetchJson<{ run_id: string; total_executions: number }>("/api/runs/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function subscribeRunStream(
+  runId: string,
+  onEvent: (event: RunProgressEvent) => void,
+  onError: (msg: string) => void
+): () => void {
+  const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/stream`);
+  source.onmessage = (msg) => {
+    try {
+      const parsed = JSON.parse(msg.data) as RunProgressEvent;
+      onEvent(parsed);
+      if (parsed.type === "complete" || parsed.type === "error") {
+        source.close();
+      }
+    } catch {
+      onError("Malformed progress event from server.");
+      source.close();
+    }
+  };
+  source.onerror = () => {
+    source.close();
+  };
+  return () => source.close();
 }
 
 export async function loadRuns(): Promise<{ runs: RunSummary[]; isSample: boolean }> {

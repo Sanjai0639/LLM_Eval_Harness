@@ -17,6 +17,7 @@ from evalh.schemas import (
     CaseResult,
     CaseSource,
     GraderType,
+    LiveCheckRecord,
     ResultStatus,
     RunSummary,
 )
@@ -92,6 +93,28 @@ CREATE TABLE IF NOT EXISTS calibration_labels (
     human_verdict TEXT NOT NULL,
     judge_verdict TEXT NOT NULL,
     notes TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS live_checks (
+    check_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    category TEXT NOT NULL,
+    target_provider TEXT NOT NULL,
+    target_model TEXT NOT NULL,
+    judge_provider TEXT NOT NULL,
+    judge_model TEXT NOT NULL,
+    self_grading_bias INTEGER NOT NULL DEFAULT 0,
+    prompt TEXT NOT NULL,
+    context TEXT,
+    expected TEXT NOT NULL DEFAULT '',
+    model_answer TEXT,
+    status TEXT NOT NULL,
+    judge_reason TEXT NOT NULL DEFAULT '',
+    error_message TEXT,
+    latency_ms REAL NOT NULL DEFAULT 0.0,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0
 );
 """
 
@@ -420,3 +443,68 @@ class Storage:
                     for rec in records
                 ],
             )
+
+    def save_live_check(self, record: LiveCheckRecord) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO live_checks (
+                    check_id, created_at, mode, category,
+                    target_provider, target_model, judge_provider, judge_model,
+                    self_grading_bias, prompt, context, expected, model_answer,
+                    status, judge_reason, error_message, latency_ms,
+                    input_tokens, output_tokens
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record.check_id,
+                    record.created_at.isoformat(),
+                    record.mode,
+                    record.category,
+                    record.target_provider,
+                    record.target_model,
+                    record.judge_provider,
+                    record.judge_model,
+                    1 if record.self_grading_bias else 0,
+                    record.prompt,
+                    record.context,
+                    record.expected,
+                    record.model_answer,
+                    record.status.value,
+                    record.judge_reason,
+                    record.error_message,
+                    record.latency_ms,
+                    record.input_tokens,
+                    record.output_tokens,
+                ),
+            )
+
+    def list_live_checks(self, limit: int = 30) -> list[LiveCheckRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM live_checks ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [
+            LiveCheckRecord(
+                check_id=r["check_id"],
+                created_at=datetime.fromisoformat(r["created_at"]),
+                mode=r["mode"],
+                category=r["category"],
+                target_provider=r["target_provider"],
+                target_model=r["target_model"],
+                judge_provider=r["judge_provider"],
+                judge_model=r["judge_model"],
+                self_grading_bias=bool(r["self_grading_bias"]),
+                prompt=r["prompt"],
+                context=r["context"],
+                expected=r["expected"],
+                model_answer=r["model_answer"],
+                status=ResultStatus(r["status"]),
+                judge_reason=r["judge_reason"],
+                error_message=r["error_message"],
+                latency_ms=r["latency_ms"],
+                input_tokens=r["input_tokens"],
+                output_tokens=r["output_tokens"],
+            )
+            for r in rows
+        ]

@@ -18,6 +18,7 @@ cp .env.example .env
 Set your API keys in `.env`:
 - `GEMINI_API_KEY`: used for the target model (`gemini-4-hydrogen` via `google-genai`) and generator.
 - `ANTHROPIC_API_KEY`: used for the AI judge (`claude-sonnet-5-6` via `anthropic`). If unset, `evalh` falls back to Gemini and prints a **self-grading bias warning** in the console, HTML report, and web UI.
+- `OPENAI_API_KEY` (optional) & `OPENAI_BASE_URL` (optional): enables the `openai` provider for OpenAI/ChatGPT, OpenRouter, Ollama, or vLLM.
 
 ## Commands
 
@@ -43,7 +44,13 @@ evalh promote gen-doc-abc123-001
 # Calibrate AI judge agreement against hand-labeled ground truth
 evalh calibrate --labels labels.yaml
 
-# Launch the read-only Neo-Brutalist Web UI (build frontend once first)
+# Ask an LLM live and grade the response immediately
+evalh check --prompt "Our shop opens at 9 am. What time does it close?" --provider fake
+
+# Verify an external response (e.g. from ChatGPT) without calling a target model
+evalh check --prompt "Our shop opens at 9 am. What time does it close?" --answer "It closes at 5pm." --provider fake
+
+# Launch the Live Evaluation Console (SSE streaming suite runs + Live Check UI)
 cd web && npm install && npm run build && cd ..
 evalh ui
 ```
@@ -75,4 +82,4 @@ pytest -v
 - **Self-grading bias**: Falling back to Gemini when `ANTHROPIC_API_KEY` is absent means the same model family evaluates its own outputs; always use a separate judge family or calibrate against human labels.
 - **Adaptive scope**: `evalh attack` is intentionally scoped to prompt injection and system-prompt secret leaks; it does not test CBRN, weapons, self-harm, or sexual content.
 - **Stochastic variance**: Single runs remain noisy even at `repeats: 3`; compare runs using fixed-case diffs rather than generated cases alone.
-- **Read-only UI**: The web dashboard inspects SQLite runs and diffs only—run suites via the CLI.
+- **Browser extension vs. web console**: Live Check verifies prompts directly via API or pasted ChatGPT responses; it does not inject into third-party browser tabs.

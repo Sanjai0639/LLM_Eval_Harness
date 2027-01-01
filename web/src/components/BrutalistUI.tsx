@@ -89,6 +89,7 @@ export function HeaderBar({
 }) {
   const location = useLocation();
   const isRunDetail = location.pathname.startsWith("/runs");
+  const isLiveCheck = location.pathname.startsWith("/live");
 
   return (
     <header className="border-b-[3px] border-black bg-white">
@@ -101,7 +102,7 @@ export function HeaderBar({
             evalh
           </Link>
           <span className="border-l-[3px] border-black pl-4 text-xs font-bold uppercase tracking-wider">
-            READ-ONLY EXAM CONSOLE
+            LIVE EVALUATION CONSOLE
           </span>
           {isSample && (
             <span className="border-[3px] border-black bg-[#FFE03D] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-black">
@@ -114,10 +115,20 @@ export function HeaderBar({
           <Link
             to="/"
             className={`border-[3px] border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
-              !isRunDetail ? "bg-[#FFE03D] text-black" : "bg-white text-black hover:bg-[#F4F4F0]"
+              !isRunDetail && !isLiveCheck
+                ? "bg-[#FFE03D] text-black"
+                : "bg-white text-black hover:bg-[#F4F4F0]"
             }`}
           >
             Overview
+          </Link>
+          <Link
+            to="/live"
+            className={`border-[3px] border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
+              isLiveCheck ? "bg-[#FFE03D] text-black" : "bg-white text-black hover:bg-[#F4F4F0]"
+            }`}
+          >
+            Live Check
           </Link>
           <Link
             to={`/runs/${encodeURIComponent(activeRunId)}`}

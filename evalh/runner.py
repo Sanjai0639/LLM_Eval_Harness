@@ -232,6 +232,7 @@ async def execute_run(
     judge_provider_override: str | None = None,
     judge_model_override: str | None = None,
     self_grading_bias_override: bool | None = None,
+    on_progress: Callable[[CaseResult, int, int], Awaitable[None]] | None = None,
 ) -> tuple[RunSummary, list[CaseResult]]:
     """Run all test cases with configured repeats, retries, timeouts, and budget cap."""
     run_id = run_id or uuid.uuid4().hex[:12]
@@ -338,7 +339,15 @@ async def execute_run(
         for case in cases
         for repeat_idx in range(1, num_repeats + 1)
     ]
-    results = list(await asyncio.gather(*tasks))
+    total_tasks = len(tasks)
+    if on_progress is None:
+        results = list(await asyncio.gather(*tasks))
+    else:
+        results = []
+        for completed, coro in enumerate(asyncio.as_completed(tasks), start=1):
+            item = await coro
+            results.append(item)
+            await on_progress(item, completed, total_tasks)
 
     consistency_score = compute_repeat_consistency(results)
     summary = _compute_run_summary(

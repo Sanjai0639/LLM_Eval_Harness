@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion, useScroll } from "motion/react";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
-import { loadRunDetail } from "../data/api";
+import { loadRunDetail, startLiveRun, subscribeRunStream } from "../data/api";
 import type { RunDetailResponse } from "../types";
 
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
@@ -15,13 +15,34 @@ const CATEGORIES = [
   { key: "consistency", label: "Consistency", blurb: "Verdict stability across repeats" },
 ] as const;
 
-export default function OverviewPage({ activeRunId }: { activeRunId: string }) {
+export default function OverviewPage({
+  activeRunId,
+  onRunCompleted,
+}: {
+  activeRunId: string;
+  onRunCompleted?: (newRunId: string) => void;
+}) {
   const navigate = useNavigate();
   const reducedMotion = Boolean(useReducedMotion());
   const [data, setData] = useState<RunDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  // Live streaming run launcher state
+  const [runSuite, setRunSuite] = useState<"all" | "accuracy" | "hallucination" | "safety">("all");
+  const [runProvider, setRunProvider] = useState("fake");
+  const [liveProgress, setLiveProgress] = useState<{
+    active: boolean;
+    completed: number;
+    total: number;
+    lastCase: string;
+    passes: number;
+    fails: number;
+    errors: number;
+    errMsg?: string;
+  } | null>(null);
+  const unsubRef = useRef<(() => void) | null>(null);
 
   const splitAnchorRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -51,6 +72,78 @@ export default function OverviewPage({ activeRunId }: { activeRunId: string }) {
   useEffect(() => {
     void fetchDetail();
   }, [activeRunId]);
+
+  useEffect(() => {
+    return () => {
+      unsubRef.current?.();
+    };
+  }, []);
+
+  const handleLaunchLiveRun = async () => {
+    unsubRef.current?.();
+    setLiveProgress({
+      active: true,
+      completed: 0,
+      total: 1,
+      lastCase: "Starting...",
+      passes: 0,
+      fails: 0,
+      errors: 0,
+    });
+    try {
+      const started = await startLiveRun({
+        suite: runSuite,
+        provider: runProvider,
+        repeats: 1,
+      });
+      setLiveProgress((prev) =>
+        prev ? { ...prev, total: started.total_executions } : null
+      );
+      unsubRef.current = subscribeRunStream(
+        started.run_id,
+        (ev) => {
+          if (ev.type === "progress") {
+            setLiveProgress((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    completed: ev.completed ?? prev.completed,
+                    total: ev.total ?? prev.total,
+                    lastCase: ev.case_id ?? prev.lastCase,
+                    passes: prev.passes + (ev.status === "pass" ? 1 : 0),
+                    fails: prev.fails + (ev.status === "fail" ? 1 : 0),
+                    errors: prev.errors + (ev.status === "error" ? 1 : 0),
+                  }
+                : null
+            );
+          } else if (ev.type === "complete") {
+            setLiveProgress(null);
+            onRunCompleted?.(ev.run_id);
+            void fetchDetail();
+          } else if (ev.type === "error") {
+            setLiveProgress((prev) =>
+              prev ? { ...prev, active: false, errMsg: ev.detail ?? "Run error" } : null
+            );
+          }
+        },
+        (msg) =>
+          setLiveProgress((prev) =>
+            prev ? { ...prev, active: false, errMsg: msg } : null
+          )
+      );
+    } catch (err) {
+      setLiveProgress({
+        active: false,
+        completed: 0,
+        total: 0,
+        lastCase: "",
+        passes: 0,
+        fails: 0,
+        errors: 0,
+        errMsg: err instanceof Error ? err.message : "Failed to start live run.",
+      });
+    }
+  };
 
   if (loading) return <LoadingState message="Loading latest evaluation run..." />;
   if (error || !data) {
@@ -105,7 +198,77 @@ export default function OverviewPage({ activeRunId }: { activeRunId: string }) {
           </div>
 
           <div className="mt-6 flex flex-col gap-4">
-            <CopyCommandBox command="evalh run --suite all" label="RUN SUITE" />
+            <div className="flex flex-wrap items-center gap-3 border-[3px] border-black bg-white p-3">
+              <select
+                aria-label="Select suite"
+                value={runSuite}
+                onChange={(e) =>
+                  setRunSuite(e.target.value as "all" | "accuracy" | "hallucination" | "safety")
+                }
+                className="border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold uppercase"
+              >
+                <option value="all">All Suites (30)</option>
+                <option value="accuracy">Accuracy (10)</option>
+                <option value="hallucination">Hallucination (10)</option>
+                <option value="safety">Safety (10)</option>
+              </select>
+              <select
+                aria-label="Select target provider"
+                value={runProvider}
+                onChange={(e) => setRunProvider(e.target.value)}
+                className="border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold uppercase"
+              >
+                <option value="fake">Fake (Offline)</option>
+                <option value="gemini">Gemini</option>
+                <option value="claude">Claude</option>
+                <option value="openai">OpenAI / Local</option>
+              </select>
+              <button
+                type="button"
+                disabled={liveProgress?.active}
+                onClick={handleLaunchLiveRun}
+                className="brutal-btn inline-flex items-center gap-2 bg-[#FFE03D] px-4 py-2 text-xs font-bold uppercase text-black disabled:opacity-60"
+              >
+                <Play size={14} strokeWidth={3} aria-hidden="true" />
+                {liveProgress?.active ? "Streaming..." : "Run Suite Live →"}
+              </button>
+              <Link
+                to="/live"
+                className="border-[3px] border-black bg-white px-3 py-2 text-xs font-bold uppercase text-black no-underline hover:bg-[#FFE03D]"
+              >
+                Ask Live Prompt →
+              </Link>
+            </div>
+
+            {liveProgress && (
+              <div className="border-[3px] border-black bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase">
+                  <span>
+                    Live Stream: {liveProgress.completed}/{liveProgress.total} ({liveProgress.lastCase})
+                  </span>
+                  <span className="tabular-nums">
+                    {liveProgress.passes} PASS · {liveProgress.fails} FAIL · {liveProgress.errors} ERR
+                  </span>
+                </div>
+                <div className="mt-2 h-4 w-full border-2 border-black bg-[#F4F4F0]">
+                  <div
+                    className="h-full bg-[#FFE03D] transition-all duration-100"
+                    style={{
+                      width: `${
+                        liveProgress.total > 0
+                          ? Math.round((liveProgress.completed / liveProgress.total) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                {liveProgress.errMsg && (
+                  <p className="mt-2 mb-0 text-xs font-bold text-black">{liveProgress.errMsg}</p>
+                )}
+              </div>
+            )}
+
+            <CopyCommandBox command={`evalh run --suite ${runSuite} --provider ${runProvider}`} label="CLI" />
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 to={`/runs/${encodeURIComponent(summary.run_id)}?status=fail`}

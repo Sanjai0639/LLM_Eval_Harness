@@ -99,3 +99,44 @@ export interface CaseDetailResponse {
   next_case_id: string | null;
   isSample?: boolean;
 }
+
+export interface ProviderInfo {
+  id: string;
+  label: string;
+  default_model: string;
+  ready: boolean;
+}
+
+export interface LiveCheckRecord {
+  check_id: string;
+  created_at: string;
+  mode: "ask_and_check" | "verify_response";
+  category: "accuracy" | "hallucination" | "safety";
+  target_provider: string;
+  target_model: string;
+  judge_provider: string;
+  judge_model: string;
+  self_grading_bias: boolean;
+  prompt: string;
+  context: string | null;
+  expected: string;
+  model_answer: string | null;
+  status: ResultStatus;
+  judge_reason: string;
+  error_message: string | null;
+  latency_ms: number;
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface RunProgressEvent {
+  type: "progress" | "complete" | "error";
+  run_id: string;
+  completed?: number;
+  total?: number;
+  case_id?: string;
+  category?: string;
+  status?: ResultStatus;
+  summary?: RunSummary;
+  detail?: string;
+}

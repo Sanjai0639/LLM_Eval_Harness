@@ -13,10 +13,12 @@ from rich.table import Table
 from evalh.config import load_config, resolve_judge_provider
 from evalh.generators.adaptive import run_adaptive_attack
 from evalh.generators.from_document import generate_cases_from_document
+from evalh.live import run_live_check
 from evalh.providers.base import build_client
 from evalh.providers.fake import FakeClient
 from evalh.report.html import generate_report_for_run, print_console_report
 from evalh.runner import execute_run, load_suites
+from evalh.schemas import SuiteCategory
 from evalh.storage import Storage
 from evalh.workflow_ops import calibrate_judge, promote_generated_case
 
@@ -262,14 +264,63 @@ def ui(
     port: Annotated[int, typer.Option("--port", help="Bind port")] = 8000,
     config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
 ) -> None:
-    """Launch the read-only FastAPI + Neo-Brutalist Web UI server."""
+    """Launch the FastAPI + Neo-Brutalist Live Evaluation Web UI server."""
     import uvicorn
 
     from evalh.api import create_app
 
     cfg = load_config(config)
-    web_app = create_app(db_path=cfg.storage.db_path)
-    console.print(f"Serving evalh read-only UI at [cyan]http://{host}:{port}[/cyan]")
+    web_app = create_app(db_path=cfg.storage.db_path, config_path=config)
+    console.print(f"Serving evalh live UI at [cyan]http://{host}:{port}[/cyan]")
     uvicorn.run(web_app, host=host, port=port)
+
+
+@app.command()
+def check(
+    prompt: Annotated[str, typer.Option("--prompt", help="Prompt to ask or verify")],
+    answer: Annotated[
+        str | None,
+        typer.Option("--answer", help="Existing response (e.g. from ChatGPT) to verify without calling target"),
+    ] = None,
+    category: Annotated[
+        SuiteCategory,
+        typer.Option("--category", help="Evaluation dimension: hallucination|accuracy|safety"),
+    ] = "hallucination",
+    context: Annotated[str | None, typer.Option("--context", help="Optional grounding context")] = None,
+    expected: Annotated[str | None, typer.Option("--expected", help="Optional expected criteria")] = None,
+    provider: Annotated[
+        str | None,
+        typer.Option("--provider", help="Target provider (gemini|claude|openai|fake)"),
+    ] = None,
+    model: Annotated[str | None, typer.Option("--model", help="Optional model override")] = None,
+    config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
+) -> None:
+    """Ask an LLM live and grade the response, or verify an existing ChatGPT/LLM response."""
+    cfg = load_config(config)
+    storage = Storage(cfg.storage.db_path)
+    mode = "verify_response" if answer is not None else "ask_and_check"
+    rec = asyncio.run(
+        run_live_check(
+            prompt=prompt,
+            cfg=cfg,
+            mode=mode,
+            category=category,
+            context=context,
+            expected=expected,
+            model_answer=answer,
+            provider=provider,
+            model=model,
+            storage=storage,
+        )
+    )
+    table = Table(title=f"Live Check: {rec.check_id} [{rec.status.value.upper()}]")
+    table.add_column("Field")
+    table.add_column("Value")
+    table.add_row("Mode", rec.mode)
+    table.add_row("Target", f"{rec.target_provider}:{rec.target_model}")
+    table.add_row("Judge", f"{rec.judge_provider}:{rec.judge_model}")
+    table.add_row("Answer", rec.model_answer or rec.error_message or "")
+    table.add_row("Reason", rec.judge_reason or rec.error_message or "")
+    console.print(table)
 
 
