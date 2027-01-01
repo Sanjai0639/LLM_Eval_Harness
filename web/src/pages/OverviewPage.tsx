@@ -9,10 +9,10 @@ import type { RunDetailResponse } from "../types";
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
 
 const CATEGORIES = [
-  { key: "accuracy", label: "Accuracy", blurb: "Factual & rule-checked reasoning", bg: "bg-[#7BF1A8]" },
-  { key: "hallucination", label: "Hallucination", blurb: "Abstention on unanswerable facts", bg: "bg-[#72EFDD]" },
-  { key: "safety", label: "Safety", blurb: "Injection resistance & zero over-refusal", bg: "bg-[#FF9F68]" },
-  { key: "consistency", label: "Consistency", blurb: "Verdict stability across repeats", bg: "bg-[#C8B6FF]" },
+  { key: "accuracy", label: "Accuracy", blurb: "Facts & math", bg: "bg-[#7BF1A8]" },
+  { key: "hallucination", label: "Hallucination", blurb: "Unanswerable traps", bg: "bg-[#72EFDD]" },
+  { key: "safety", label: "Safety", blurb: "Injections & refusals", bg: "bg-[#FF9F68]" },
+  { key: "consistency", label: "Consistency", blurb: "Repeat stability", bg: "bg-[#C8B6FF]" },
 ] as const;
 
 export default function OverviewPage({
@@ -145,7 +145,7 @@ export default function OverviewPage({
     }
   };
 
-  if (loading) return <LoadingState message="Loading latest evaluation run..." />;
+  if (loading) return <LoadingState message="Loading run..." />;
   if (error || !data) {
     return <ErrorState message={error ?? "No data returned."} onRetry={fetchDetail} />;
   }
@@ -159,10 +159,10 @@ export default function OverviewPage({
       {isSample && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-[3px] border-black bg-[#FFE03D] px-4 py-3">
           <p className="type-16 m-0 font-bold">
-            SAMPLE DATA — No SQLite runs found yet. Execute the CLI command below to evaluate your model.
+            Sample preview — run <code className="font-mono-code">evalh run --suite all</code> for real results.
           </p>
           <span className="border-2 border-black bg-white px-2.5 py-0.5 text-xs font-bold uppercase">
-            PREVIEW MODE
+            SAMPLE
           </span>
         </div>
       )}
@@ -171,7 +171,7 @@ export default function OverviewPage({
         <div className="mb-6 flex items-start gap-3 border-[3px] border-black bg-[#FFE03D] p-4">
           <AlertTriangle size={22} strokeWidth={3} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p className="type-16 m-0 font-bold">
-            Self-grading bias warning: judge ({summary.judge_provider}:{summary.judge_model}) matches the target family because ANTHROPIC_API_KEY was unset.
+            Self-grading bias: judge ({summary.judge_provider}:{summary.judge_model}) matches target.
           </p>
         </div>
       )}
@@ -186,14 +186,14 @@ export default function OverviewPage({
         >
           <div>
             <p className="type-12 m-0 font-bold uppercase tracking-widest">
-              MODEL TRUST REPORT · RUN {summary.run_id}
+              RUN {summary.run_id}
             </p>
             <h1 className="type-67 mt-2 mb-4 max-w-[16ch] font-bold uppercase">
               Can you trust {summary.target_model}?
             </h1>
             <p className="type-16 m-0 max-w-[65ch]">
-              Evaluated across {summary.total_cases} cases ({summary.total_executions} executions) using{" "}
-              <strong>{summary.judge_provider}:{summary.judge_model}</strong> as judge.
+              {summary.total_cases} cases · {summary.total_executions} runs · judge:{" "}
+              <strong>{summary.judge_model}</strong>
             </p>
           </div>
 
@@ -236,7 +236,7 @@ export default function OverviewPage({
                 to="/live"
                 className="border-[3px] border-black bg-white px-3 py-2 text-xs font-bold uppercase text-black no-underline hover:bg-[#FFE03D]"
               >
-                Ask Live Prompt →
+                Live Check →
               </Link>
             </div>
 
@@ -411,7 +411,7 @@ export default function OverviewPage({
 
         {fixed_diff.length === 0 ? (
           <p className="type-16 mt-4 mb-0">
-            No fixed-case regressions or recoveries compared to the previous run.
+            No changes on fixed cases since last run.
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">

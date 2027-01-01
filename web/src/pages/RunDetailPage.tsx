@@ -173,7 +173,7 @@ export default function RunDetailPage({
       {/* Results Table */}
       {data.cases.length === 0 ? (
         <div className="mt-6 border-[3px] border-black bg-white p-8">
-          <p className="type-21 m-0 font-bold uppercase">No test cases match the active filters.</p>
+          <p className="type-21 m-0 font-bold uppercase">No matching cases.</p>
           <button
             type="button"
             onClick={() => setSearchParams(new URLSearchParams())}

@@ -115,8 +115,8 @@ function StaticSvgFallback({
   return (
     <div className="relative border-[3px] border-black bg-white p-4">
       <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase">
-        <span>Case Block Wall ({displayBlocks.length} cases)</span>
-        <span>{hovered ? `Case: ${hovered}` : "Click yellow failure blocks to inspect"}</span>
+        <span>{displayBlocks.length} Cases</span>
+        <span>{hovered ? hovered : "Click yellow blocks to inspect"}</span>
       </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
@@ -372,7 +372,7 @@ export default function HeroBlockWall({
     <div className="relative border-[3px] border-black bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#72EFDD] px-4 py-2 text-xs font-bold uppercase">
         <span>
-          Block Wall · {blocks.length} Test Cases (Scroll to split into 4 category stacks)
+          {blocks.length} Cases — click yellow blocks to inspect
         </span>
         <span className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1">

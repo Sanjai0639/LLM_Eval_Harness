@@ -113,7 +113,7 @@ export default function FailureViewPage() {
 
           <div className="brutal-shadow border-[3px] border-black bg-white">
             <div className="flex items-center justify-between border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3">
-              <h2 className="type-21 m-0 font-bold uppercase">Model Answer (Plain Text)</h2>
+              <h2 className="type-21 m-0 font-bold uppercase">Model Answer</h2>
               <button
                 type="button"
                 onClick={copyModelAnswer}

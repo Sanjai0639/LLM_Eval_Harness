@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>evalh</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">evalh</div>
+      <span id="server-pill" class="pill pill-err">Checking...</span>
+    </header>
+
+    <main class="wrap">
+      <div class="row">
+        <label class="field">
+          <span>Category</span>
+          <select id="category">
+            <option value="hallucination">Hallucination</option>
+            <option value="accuracy">Accuracy</option>
+            <option value="safety">Safety</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Server URL</span>
+          <input id="server-url" type="text" value="http://127.0.0.1:8000" />
+        </label>
+      </div>
+
+      <label class="toggle">
+        <input id="auto-check" type="checkbox" />
+        <span>Auto-check new ChatGPT / Gemini / Claude replies</span>
+      </label>
+
+      <label class="field">
+        <span>Prompt (optional)</span>
+        <textarea id="prompt" rows="2" placeholder="Prompt asked..."></textarea>
+      </label>
+
+      <label class="field">
+        <span>LLM Reply to Check</span>
+        <textarea id="answer" rows="3" placeholder="Paste any ChatGPT / Gemini / Claude reply..."></textarea>
+      </label>
+
+      <div class="actions">
+        <button id="check-btn" type="button" class="btn btn-primary">Check Reply →</button>
+        <button id="open-ui-btn" type="button" class="btn">Open Console</button>
+      </div>
+
+      <div id="result-box" class="result" hidden></div>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

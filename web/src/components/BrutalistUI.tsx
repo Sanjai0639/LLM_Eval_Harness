@@ -99,11 +99,11 @@ export function HeaderBar({
             evalh
           </Link>
           <span className="text-xs font-bold uppercase tracking-wider">
-            LIVE EVALUATION CONSOLE
+            LLM Eval Harness
           </span>
           {isSample && (
             <span className="border-[3px] border-black bg-[#FFE03D] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-black">
-              SAMPLE DATA
+              SAMPLE
             </span>
           )}
         </div>
@@ -145,7 +145,7 @@ export function HeaderBar({
   );
 }
 
-export function LoadingState({ message = "Loading evaluation data..." }: { message?: string }) {
+export function LoadingState({ message = "Loading..." }: { message?: string }) {
   return (
     <div className="mx-auto max-w-[1280px] px-6 py-16">
       <div className="brutal-shadow border-[3px] border-black bg-white p-8">

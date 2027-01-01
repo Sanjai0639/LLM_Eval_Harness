@@ -55,6 +55,15 @@ cd web && npm install && npm run build && cd ..
 evalh ui
 ```
 
+## Browser Extension (ChatGPT / Gemini / Claude)
+
+Load `extension/` in Chrome or Edge to verify live replies directly inside `chatgpt.com`, `gemini.google.com`, and `claude.ai` (or via right-click on any page):
+
+1. Start your local server: `evalh ui --port 8000`
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and select `D:\LLM_Harness\extension`.
+4. Open ChatGPT, Gemini, or Claude—click **Check with evalh** under any reply, or enable **Auto-check** in the extension popup.
+
 ## Example Output
 
 ```text

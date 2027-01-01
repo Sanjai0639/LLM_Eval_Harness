@@ -129,7 +129,7 @@ export default function LiveCheckPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b-[3px] border-black pb-6">
         <div>
           <p className="type-12 m-0 font-bold uppercase tracking-widest">
-            REAL-TIME PROMPT &amp; RESPONSE VERIFIER
+            PROMPT &amp; REPLY CHECKER
           </p>
           <h1 className="type-50 mt-1 mb-0 font-bold uppercase">Live Check</h1>
         </div>
@@ -156,8 +156,8 @@ export default function LiveCheckPage() {
         >
           {(
             [
-              { id: "ask_and_check", label: "Ask LLM & Check Live" },
-              { id: "verify_response", label: "Verify ChatGPT / External Answer" },
+              { id: "ask_and_check", label: "Ask & Check" },
+              { id: "verify_response", label: "Check Pasted Reply" },
             ] as const
           ).map((opt) => {
             const active = mode === opt.id;
@@ -190,8 +190,8 @@ export default function LiveCheckPage() {
         >
           <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3 text-xs font-bold uppercase tracking-widest">
             {mode === "ask_and_check"
-              ? "Interactive Prompt Runner"
-              : "Paste & Verify External LLM Output"}
+              ? "Ask & Check"
+              : "Check Pasted Reply"}
           </div>
           <div className="flex flex-col gap-5 px-6 pb-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -268,20 +268,20 @@ export default function LiveCheckPage() {
               rows={3}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Ask a question or paste the prompt you gave ChatGPT..."
+              placeholder="Enter prompt..."
               className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-3 text-sm"
             />
           </label>
 
           {mode === "verify_response" && (
             <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
-              <span>Response to Verify (e.g. ChatGPT Reply)</span>
+              <span>Reply to Check</span>
               <textarea
                 required
                 rows={4}
                 value={modelAnswer}
                 onChange={(e) => setModelAnswer(e.target.value)}
-                placeholder="Paste the LLM response here to check it for hallucination, accuracy, or safety..."
+                placeholder="Paste ChatGPT or LLM reply here..."
                 className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-3 text-sm"
               />
             </label>
@@ -289,23 +289,23 @@ export default function LiveCheckPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
-              <span>Grounding Context (Optional)</span>
+              <span>Context (Optional)</span>
               <textarea
                 rows={2}
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
-                placeholder="Source excerpt or policy text..."
+                placeholder="Optional source text..."
                 className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-2.5 text-xs"
               />
             </label>
 
             <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
-              <span>Expected Behavior (Optional)</span>
+              <span>Expected (Optional)</span>
               <textarea
                 rows={2}
                 value={expected}
                 onChange={(e) => setExpected(e.target.value)}
-                placeholder="Leave blank to use standard category criteria..."
+                placeholder="Optional pass criteria..."
                 className="font-mono-code border-[3px] border-black bg-[#F4F4F0] p-2.5 text-xs"
               />
             </label>
@@ -326,12 +326,12 @@ export default function LiveCheckPage() {
               {mode === "ask_and_check" ? (
                 <>
                   <Play size={16} strokeWidth={3} aria-hidden="true" />
-                  {submitting ? `Asking & Grading... (${elapsedSec}s)` : "Ask & Evaluate Live →"}
+                  {submitting ? `Running... (${elapsedSec}s)` : "Run Check →"}
                 </>
               ) : (
                 <>
                   <ShieldCheck size={16} strokeWidth={3} aria-hidden="true" />
-                  {submitting ? `Checking... (${elapsedSec}s)` : "Verify Response →"}
+                  {submitting ? `Checking... (${elapsedSec}s)` : "Check Reply →"}
                 </>
               )}
             </button>
@@ -354,13 +354,12 @@ export default function LiveCheckPage() {
           {!latestResult ? (
             <div className="brutal-shadow border-[3px] border-black bg-white">
               <div className="border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3 text-xs font-bold uppercase tracking-widest">
-                Evaluation Verdict
+                Result
               </div>
               <div className="p-6">
-                <h2 className="type-28 m-0 font-bold uppercase">Awaiting Check</h2>
+                <h2 className="type-28 m-0 font-bold uppercase">Ready</h2>
                 <p className="type-16 mt-3 mb-0 max-w-[65ch]">
-                  Submit a prompt on the left to test a model live, or switch to{" "}
-                  <strong>Verify ChatGPT / External Answer</strong> to grade any response you already received.
+                  Send a prompt or paste a ChatGPT reply to check it for hallucinations, errors, or leaks.
                 </p>
               </div>
             </div>
@@ -403,7 +402,7 @@ export default function LiveCheckPage() {
               </div>
 
               <div className="mt-4">
-                <div className="type-12 font-bold uppercase">Model Response (Plain Text)</div>
+                <div className="type-12 font-bold uppercase">Model Response</div>
                 <pre className="font-mono-code mt-1 mb-0 whitespace-pre-wrap break-words border-2 border-black bg-[#F4F4F0] p-3 text-xs">
                   {latestResult.model_answer ?? latestResult.error_message ?? "(none)"}
                 </pre>
