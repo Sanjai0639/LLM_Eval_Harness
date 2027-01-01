@@ -1,0 +1,92 @@
+"""Configuration loading and judge fallback resolution."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+import yaml
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+
+class ProviderConfig(BaseModel):
+    provider: str = "gemini"
+    model: str = "gemini-4-hydrogen"
+    temperature: float = 0.2
+    max_tokens: int = 1024
+
+
+class JudgeConfig(ProviderConfig):
+    provider: str = "claude"
+    model: str = "claude-sonnet-5-6"
+    fallback_provider: str = "gemini"
+    fallback_model: str = "gemini-4-hydrogen"
+    temperature: float = 0.0
+    max_tokens: int = 512
+
+
+class RunnerConfig(BaseModel):
+    repeats: int = Field(default=3, ge=1)
+    concurrency: int = Field(default=4, ge=1)
+    timeout_seconds: float = Field(default=30.0, gt=0)
+    max_retries: int = Field(default=3, ge=0)
+    retry_backoff_seconds: float = Field(default=1.0, ge=0)
+    max_api_calls: int = Field(default=200, ge=1)
+
+
+class StorageConfig(BaseModel):
+    db_path: str = "evalh.db"
+    suites_dir: str = "suites"
+    reports_dir: str = "reports"
+
+
+class AppConfig(BaseModel):
+    target: ProviderConfig = Field(default_factory=ProviderConfig)
+    generator: ProviderConfig = Field(
+        default_factory=lambda: ProviderConfig(
+            provider="gemini", model="gemini-4-hydrogen", temperature=0.7, max_tokens=2048
+        )
+    )
+    judge: JudgeConfig = Field(default_factory=JudgeConfig)
+    runner: RunnerConfig = Field(default_factory=RunnerConfig)
+    storage: StorageConfig = Field(default_factory=StorageConfig)
+
+
+def load_config(path: str | Path = "config.yaml") -> AppConfig:
+    """Load .env and parse YAML configuration into AppConfig."""
+    load_dotenv(override=False)
+    cfg_path = Path(path)
+    if not cfg_path.exists():
+        return AppConfig()
+
+    with cfg_path.open("r", encoding="utf-8") as fh:
+        raw: dict[str, Any] = yaml.safe_load(fh) or {}
+    return AppConfig.model_validate(raw)
+
+
+def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
+    """Return (provider, model, self_grading_bias) for the judge.
+
+    Falls back to fallback_provider when Claude is configured without ANTHROPIC_API_KEY.
+    """
+    provider = cfg.judge.provider.lower()
+    model = cfg.judge.model
+    if provider == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
+        fb_provider = cfg.judge.fallback_provider.lower()
+        fb_model = cfg.judge.fallback_model
+        same_as_target = (
+            fb_provider == cfg.target.provider.lower()
+            and fb_model == cfg.target.model
+        )
+        # Fallback to Gemini/target judge always triggers a self-grading bias warning when same family/model
+        bias = same_as_target or fb_provider == cfg.target.provider.lower()
+        return fb_provider, fb_model, bias
+
+    same_as_target = (
+        provider == cfg.target.provider.lower()
+        and model == cfg.target.model
+        and provider != "fake"
+    )
+    return provider, model, same_as_target
