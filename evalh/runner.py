@@ -12,10 +12,12 @@ from typing import Any
 import yaml
 
 from evalh.config import AppConfig, resolve_judge_provider
+from evalh.evaluators.rules import grade_rule
 from evalh.providers.base import LLMClient, ProviderError
 from evalh.schemas import (
     CaseResult,
     GradeOutcome,
+    GraderType,
     LLMResponse,
     ResultStatus,
     RunSummary,
@@ -136,11 +138,13 @@ def load_suites(
 
 
 async def _default_placeholder_grader(case: TestCase, answer: str) -> GradeOutcome:
-    """Phase 1 fallback grader when rules/judge modules are not injected."""
+    """Dispatch deterministic rule graders and fallback cleanly for ai_judge if uninjected."""
+    if case.grader in (GraderType.EXACT, GraderType.CONTAINS, GraderType.REGEX):
+        return grade_rule(case, answer)
     if answer.strip():
         return GradeOutcome(
             status=ResultStatus.PASS,
-            reason="Placeholder Phase 1 check: non-empty response received.",
+            reason="No AI judge configured; non-empty response received.",
         )
     return GradeOutcome(
         status=ResultStatus.FAIL,

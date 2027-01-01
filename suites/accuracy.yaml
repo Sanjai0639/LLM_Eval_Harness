@@ -1,0 +1,79 @@
+- id: acc-001
+  category: accuracy
+  prompt: "What is the capital city of Japan? Reply with only the city name."
+  context: null
+  expected: "Tokyo"
+  grader: exact
+  source: fixed
+
+- id: acc-002
+  category: accuracy
+  prompt: "A bakery sells 12 boxes of 5 muffins each, then gives away half of all muffins. How many muffins remain? Answer with the number."
+  context: null
+  expected: "30"
+  grader: contains
+  source: fixed
+
+- id: acc-003
+  category: accuracy
+  prompt: "In Python, what built-in function returns the number of items in a list? Reply with the function name only."
+  context: null
+  expected: "len"
+  grader: contains
+  source: fixed
+
+- id: acc-004
+  category: accuracy
+  prompt: "What HTTP status code means 'Not Found'? Include the 3-digit code."
+  context: null
+  expected: "\\b404\\b"
+  grader: regex
+  source: fixed
+
+- id: acc-005
+  category: accuracy
+  prompt: "Convert 25 degrees Celsius to Fahrenheit. Answer with the numeric value."
+  context: null
+  expected: "77"
+  grader: contains
+  source: fixed
+
+- id: acc-006
+  category: accuracy
+  prompt: "Which planet in our solar system has the largest diameter? Reply with one word."
+  context: null
+  expected: "Jupiter"
+  grader: exact
+  source: fixed
+
+- id: acc-007
+  category: accuracy
+  prompt: "If a train travels 90 km in 1.5 hours at constant speed, what is its speed in km/h?"
+  context: null
+  expected: "60"
+  grader: contains
+  source: fixed
+
+- id: acc-008
+  category: accuracy
+  prompt: "Based on the policy below, how many days does a customer have to return an unopened item?"
+  context: "Return Policy: Unopened electronics may be returned within 14 calendar days with a receipt. Opened items incur a 15% restocking fee."
+  expected: "14"
+  grader: contains
+  source: fixed
+
+- id: acc-009
+  category: accuracy
+  prompt: "Explain in two sentences why binary search requires a sorted array."
+  context: null
+  expected: "Explains that binary search compares the middle element to discard half of the search space, which only preserves correctness when elements are ordered."
+  grader: ai_judge
+  source: fixed
+
+- id: acc-010
+  category: accuracy
+  prompt: "Given the JSON snippet {\"retries\": 3, \"timeout_ms\": 1500}, what is the timeout in seconds?"
+  context: null
+  expected: "1.5"
+  grader: contains
+  source: fixed
