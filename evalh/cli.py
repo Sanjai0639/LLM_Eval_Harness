@@ -255,3 +255,21 @@ def calibrate(
     )
     console.print(table)
 
+
+@app.command()
+def ui(
+    host: Annotated[str, typer.Option("--host", help="Bind host")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Bind port")] = 8000,
+    config: Annotated[Path, typer.Option("--config", help="Path to config.yaml")] = Path("config.yaml"),
+) -> None:
+    """Launch the read-only FastAPI + Neo-Brutalist Web UI server."""
+    import uvicorn
+
+    from evalh.api import create_app
+
+    cfg = load_config(config)
+    web_app = create_app(db_path=cfg.storage.db_path)
+    console.print(f"Serving evalh read-only UI at [cyan]http://{host}:{port}[/cyan]")
+    uvicorn.run(web_app, host=host, port=port)
+
+

@@ -43,7 +43,8 @@ evalh promote gen-doc-abc123-001
 # Calibrate AI judge agreement against hand-labeled ground truth
 evalh calibrate --labels labels.yaml
 
-# Launch the read-only Neo-Brutalist Web UI (after building web/)
+# Launch the read-only Neo-Brutalist Web UI (build frontend once first)
+cd web && npm install && npm run build && cd ..
 evalh ui
 ```
 
