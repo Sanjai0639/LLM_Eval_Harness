@@ -163,9 +163,41 @@ export function runSuiteStream(
   return () => controller.abort();
 }
 
+const SESSION_RUNS_KEY = "litmus_session_runs_v1";
+
+export function cacheRunDetail(detail: RunDetailResponse): void {
+  try {
+    const raw = sessionStorage.getItem(SESSION_RUNS_KEY);
+    const map: Record<string, RunDetailResponse> = raw ? JSON.parse(raw) : {};
+    map[detail.summary.run_id] = detail;
+    sessionStorage.setItem(SESSION_RUNS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota issues
+  }
+}
+
+export function getCachedRunDetail(runId: string): RunDetailResponse | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_RUNS_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, RunDetailResponse>;
+    if (runId === "latest") {
+      const vals = Object.values(map);
+      return vals.length > 0 ? vals[vals.length - 1] : null;
+    }
+    return map[runId] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadRuns(): Promise<{ runs: RunSummary[]; isSample: boolean }> {
   const data = await fetchJson<{ runs: RunSummary[] }>("/api/runs");
+  const cached = getCachedRunDetail("latest");
   if (data.runs.length === 0) {
+    if (cached) {
+      return { runs: [cached.summary], isSample: false };
+    }
     return { runs: [SAMPLE_SUMMARY], isSample: true };
   }
   return { runs: data.runs, isSample: false };
@@ -175,13 +207,15 @@ export async function loadRunDetail(
   runId: string,
   filters?: { status?: string; category?: string; source?: string }
 ): Promise<RunDetailResponse> {
+  const cachedMatch = getCachedRunDetail(runId);
   const health = await fetchJson<{ status: string; has_runs: boolean }>("/api/health");
   if (!health.has_runs) {
-    let cases = SAMPLE_RUN_DETAIL.cases;
+    const sourceDetail = cachedMatch ?? SAMPLE_RUN_DETAIL;
+    let cases = sourceDetail.cases;
     if (filters?.status) cases = cases.filter((c) => c.status === filters.status);
     if (filters?.category) cases = cases.filter((c) => c.category === filters.category);
     if (filters?.source) cases = cases.filter((c) => c.source === filters.source);
-    return { ...SAMPLE_RUN_DETAIL, cases, isSample: true };
+    return { ...sourceDetail, cases, isSample: !cachedMatch };
   }
 
   const params = new URLSearchParams();
@@ -189,26 +223,68 @@ export async function loadRunDetail(
   if (filters?.category) params.set("category", filters.category);
   if (filters?.source) params.set("source", filters.source);
   const qs = params.toString() ? `?${params.toString()}` : "";
-  const detail = await fetchJson<RunDetailResponse>(
-    `/api/runs/${encodeURIComponent(runId)}${qs}`
-  );
-  return { ...detail, isSample: false };
+  try {
+    const detail = await fetchJson<RunDetailResponse>(
+      `/api/runs/${encodeURIComponent(runId)}${qs}`
+    );
+    return { ...detail, isSample: false };
+  } catch (err) {
+    if (cachedMatch && err instanceof ApiFetchError && err.status === 404) {
+      let cases = cachedMatch.cases;
+      if (filters?.status) cases = cases.filter((c) => c.status === filters.status);
+      if (filters?.category) cases = cases.filter((c) => c.category === filters.category);
+      if (filters?.source) cases = cases.filter((c) => c.source === filters.source);
+      return { ...cachedMatch, cases, isSample: false };
+    }
+    throw err;
+  }
 }
 
 export async function loadCaseDetail(
   runId: string,
   caseId: string
 ): Promise<CaseDetailResponse> {
+  const cachedMatch = getCachedRunDetail(runId);
   const health = await fetchJson<{ status: string; has_runs: boolean }>("/api/health");
   if (!health.has_runs) {
+    if (cachedMatch) {
+      const idx = cachedMatch.cases.findIndex((c) => c.case_id === caseId);
+      if (idx !== -1) {
+        return {
+          summary: cachedMatch.summary,
+          case: cachedMatch.cases[idx],
+          prev_case_id: idx > 0 ? cachedMatch.cases[idx - 1].case_id : null,
+          next_case_id:
+            idx + 1 < cachedMatch.cases.length ? cachedMatch.cases[idx + 1].case_id : null,
+          isSample: false,
+        };
+      }
+    }
     const sample = getSampleCaseDetail(caseId);
     if (!sample) {
       throw new ApiFetchError(`Sample case '${caseId}' not found`, 404);
     }
     return sample;
   }
-  const detail = await fetchJson<CaseDetailResponse>(
-    `/api/runs/${encodeURIComponent(runId)}/cases/${encodeURIComponent(caseId)}`
-  );
-  return { ...detail, isSample: false };
+  try {
+    const detail = await fetchJson<CaseDetailResponse>(
+      `/api/runs/${encodeURIComponent(runId)}/cases/${encodeURIComponent(caseId)}`
+    );
+    return { ...detail, isSample: false };
+  } catch (err) {
+    if (cachedMatch && err instanceof ApiFetchError && err.status === 404) {
+      const idx = cachedMatch.cases.findIndex((c) => c.case_id === caseId);
+      if (idx !== -1) {
+        return {
+          summary: cachedMatch.summary,
+          case: cachedMatch.cases[idx],
+          prev_case_id: idx > 0 ? cachedMatch.cases[idx - 1].case_id : null,
+          next_case_id:
+            idx + 1 < cachedMatch.cases.length ? cachedMatch.cases[idx + 1].case_id : null,
+          isSample: false,
+        };
+      }
+    }
+    throw err;
+  }
 }

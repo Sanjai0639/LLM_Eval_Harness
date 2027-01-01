@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion, useScroll } from "motion/react";
 import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
-import { loadProviders, loadRunDetail, runSuiteStream } from "../data/api";
+import { cacheRunDetail, loadProviders, loadRunDetail, runSuiteStream } from "../data/api";
 import type { ProviderInfo, RunDetailResponse, RunSummary } from "../types";
 
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
@@ -24,7 +24,7 @@ export default function OverviewPage({
   activeRunId: string;
   runs?: RunSummary[];
   onSelectRun?: (runId: string) => void;
-  onRunCompleted?: (newRunId: string) => void;
+  onRunCompleted?: (summary: RunSummary) => void;
 }) {
   const navigate = useNavigate();
   const reducedMotion = Boolean(useReducedMotion());
@@ -137,8 +137,15 @@ export default function OverviewPage({
           );
         } else if (ev.type === "complete") {
           setLiveProgress(null);
-          onRunCompleted?.(ev.run_id);
-          void fetchDetail();
+          if (ev.run_detail) {
+            const fullDetail: RunDetailResponse = { ...ev.run_detail, isSample: false };
+            cacheRunDetail(fullDetail);
+            setData(fullDetail);
+            onRunCompleted?.(fullDetail.summary);
+          } else if (ev.summary) {
+            onRunCompleted?.(ev.summary);
+            void fetchDetail();
+          }
         } else if (ev.type === "error") {
           setLiveProgress((prev) =>
             prev ? { ...prev, active: false, errMsg: ev.detail ?? "Run error" } : null
@@ -281,30 +288,53 @@ export default function OverviewPage({
               </Link>
             </div>
 
+            {activeProviderMeta && !activeProviderMeta.ready && (
+              <div className="border-[3px] border-black bg-[#FFE03D] px-3 py-2 text-xs font-bold">
+                {activeProviderMeta.label} needs an API key on the server. Add it in Vercel → Settings → Environment Variables and Redeploy (or locally in .env).
+              </div>
+            )}
+
             {liveProgress && (
-              <div className="border-[3px] border-black bg-[#FAF3E3] p-3">
+              <div
+                className={`border-[3px] border-black p-3 ${
+                  liveProgress.errMsg ? "bg-[#FF7B7B]" : "bg-[#FAF3E3]"
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase">
                   <span>
-                    Live Stream: {liveProgress.completed}/{liveProgress.total} ({liveProgress.lastCase})
+                    {liveProgress.errMsg
+                      ? "Run Failed"
+                      : `Live Stream: ${liveProgress.completed}/${liveProgress.total} (${liveProgress.lastCase})`}
                   </span>
                   <span className="tabular-nums">
                     {liveProgress.passes} PASS · {liveProgress.fails} FAIL · {liveProgress.errors} ERR
                   </span>
                 </div>
-                <div className="mt-2 h-4 w-full border-2 border-black bg-[#EFE7D6]">
-                  <div
-                    className="h-full bg-[#FFE03D] transition-all duration-100"
-                    style={{
-                      width: `${
-                        liveProgress.total > 0
-                          ? Math.round((liveProgress.completed / liveProgress.total) * 100)
-                          : 0
-                      }%`,
-                    }}
-                  />
-                </div>
+                {!liveProgress.errMsg && (
+                  <div className="mt-2 h-4 w-full border-2 border-black bg-[#EFE7D6]">
+                    <div
+                      className="h-full bg-[#FFE03D] transition-all duration-100"
+                      style={{
+                        width: `${
+                          liveProgress.total > 0
+                            ? Math.round((liveProgress.completed / liveProgress.total) * 100)
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                )}
                 {liveProgress.errMsg && (
-                  <p className="mt-2 mb-0 text-xs font-bold text-black">{liveProgress.errMsg}</p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="m-0 text-xs font-bold text-black">{liveProgress.errMsg}</p>
+                    <button
+                      type="button"
+                      onClick={() => setLiveProgress(null)}
+                      className="border-2 border-black bg-[#FAF3E3] px-2 py-0.5 text-xs font-bold uppercase cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
                 )}
               </div>
             )}

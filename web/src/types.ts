@@ -139,5 +139,6 @@ export interface RunProgressEvent {
   category?: string;
   status?: ResultStatus;
   summary?: RunSummary;
+  run_detail?: RunDetailResponse;
   detail?: string;
 }

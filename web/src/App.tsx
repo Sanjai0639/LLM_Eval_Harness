@@ -43,8 +43,13 @@ function AppShell() {
               activeRunId={activeRunId}
               runs={runs}
               onSelectRun={(id) => setActiveRunId(id)}
-              onRunCompleted={(newId) => {
-                void refreshRuns(newId);
+              onRunCompleted={(summary) => {
+                setActiveRunId(summary.run_id);
+                setIsSample(false);
+                setRuns((prev) => [
+                  summary,
+                  ...prev.filter((r) => r.run_id !== summary.run_id && r.run_id !== "sample-001"),
+                ]);
               }}
             />
           }

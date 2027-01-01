@@ -5,7 +5,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "includeFiles": "{evalh/**,suites/**,config.yaml}"
+      "includeFiles": "suites/**"
     }
   },
   "rewrites": [

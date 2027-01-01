@@ -203,6 +203,7 @@ def test_api_live_evaluate_and_sse_streaming_run(tmp_path: Path) -> None:
         direct_body = "".join(direct_stream.iter_text())
     assert '"type": "progress"' in direct_body
     assert '"type": "complete"' in direct_body
+    assert '"run_detail"' in direct_body
 
 
 def test_vercel_config_resolves_tmp_db_and_api_entrypoint(monkeypatch, tmp_path: Path) -> None:

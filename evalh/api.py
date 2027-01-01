@@ -383,7 +383,7 @@ def create_app(
 
             async def worker() -> None:
                 try:
-                    summary, _ = await execute_run(
+                    summary, results = await execute_run(
                         cases,
                         target_client,
                         cfg_run,
@@ -397,11 +397,29 @@ def create_app(
                         self_grading_bias_override=bias,
                         on_progress=on_progress,
                     )
+                    all_cases = _group_case_summaries(results)
+                    prev_run = storage.get_previous_run(summary.run_id)
+                    fixed_diff = storage.get_fixed_case_diff(summary.run_id)
+                    detail_payload = {
+                        "summary": summary.model_dump(mode="json"),
+                        "previous_run_id": prev_run.run_id if prev_run else None,
+                        "fixed_diff": fixed_diff,
+                        "cases": all_cases,
+                        "all_case_blocks": [
+                            {
+                                "case_id": c["case_id"],
+                                "category": c["category"],
+                                "status": c["status"],
+                            }
+                            for c in all_cases
+                        ],
+                    }
                     await queue.put(
                         {
                             "type": "complete",
                             "run_id": run_id,
                             "summary": summary.model_dump(mode="json"),
+                            "run_detail": detail_payload,
                         }
                     )
                 except Exception as exc:  # noqa: BLE001
