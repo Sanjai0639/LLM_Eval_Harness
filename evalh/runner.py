@@ -12,6 +12,7 @@ from typing import Any
 import yaml
 
 from evalh.config import AppConfig, resolve_judge_provider
+from evalh.evaluators.consistency import compute_repeat_consistency
 from evalh.evaluators.rules import grade_rule
 from evalh.providers.base import LLMClient, ProviderError
 from evalh.schemas import (
@@ -224,6 +225,7 @@ async def execute_run(
     *,
     storage: Storage | None = None,
     grader_fn: GraderFn | None = None,
+    judge_client: LLMClient | None = None,
     suite_filter: str = "all",
     repeats: int | None = None,
     run_id: str | None = None,
@@ -236,7 +238,14 @@ async def execute_run(
     num_repeats = repeats if repeats is not None else cfg.runner.repeats
     budget = ApiCallBudget(cfg.runner.max_api_calls)
     semaphore = asyncio.Semaphore(cfg.runner.concurrency)
-    grader = grader_fn or _default_placeholder_grader
+    if grader_fn is not None:
+        grader = grader_fn
+    elif judge_client is not None:
+        from evalh.evaluators.judge import make_combined_grader
+
+        grader = make_combined_grader(judge_client, cfg, budget=budget)
+    else:
+        grader = _default_placeholder_grader
 
     if judge_provider_override is not None and judge_model_override is not None:
         judge_provider = judge_provider_override
@@ -331,6 +340,7 @@ async def execute_run(
     ]
     results = list(await asyncio.gather(*tasks))
 
+    consistency_score = compute_repeat_consistency(results)
     summary = _compute_run_summary(
         run_id=run_id,
         suite_filter=suite_filter,
@@ -341,6 +351,7 @@ async def execute_run(
         cases=cases,
         results=results,
         api_calls_used=budget.used,
+        consistency_score=consistency_score,
     )
 
     if storage is not None:

@@ -10,8 +10,9 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from evalh.config import load_config
+from evalh.config import load_config, resolve_judge_provider
 from evalh.providers.base import build_client
+from evalh.providers.fake import FakeClient
 from evalh.runner import execute_run, load_suites
 from evalh.storage import Storage
 
@@ -61,6 +62,21 @@ def run(
         raise typer.Exit(code=1)
 
     target_client = build_client(cfg.target.provider, cfg.target.model)
+    if cfg.target.provider == "fake":
+        judge_provider, judge_model, self_grading_bias = "fake", "fake-judge", False
+        judge_client = FakeClient(
+            model="fake-judge",
+            default_response='{"verdict": "pass", "reason": "Fake judge pass."}',
+        )
+    else:
+        judge_provider, judge_model, self_grading_bias = resolve_judge_provider(cfg)
+        judge_client = build_client(judge_provider, judge_model)
+        if self_grading_bias:
+            console.print(
+                f"[bold yellow]WARNING (self-grading bias):[/bold yellow] "
+                f"ANTHROPIC_API_KEY not set or judge matches target ({judge_provider}:{judge_model})."
+            )
+
     storage = Storage(cfg.storage.db_path)
 
     summary, _ = asyncio.run(
@@ -69,8 +85,12 @@ def run(
             target_client,
             cfg,
             storage=storage,
+            judge_client=judge_client,
             suite_filter=suite,
             repeats=repeats,
+            judge_provider_override=judge_provider,
+            judge_model_override=judge_model,
+            self_grading_bias_override=self_grading_bias,
         )
     )
 
@@ -78,8 +98,11 @@ def run(
     table.add_column("Metric")
     table.add_column("Value")
     table.add_row("Target", f"{summary.target_provider}:{summary.target_model}")
+    table.add_row("Judge", f"{summary.judge_provider}:{summary.judge_model}")
     table.add_row("Cases / Executions", f"{summary.total_cases} / {summary.total_executions}")
     table.add_row("Pass / Fail / Error", f"{summary.pass_count} / {summary.fail_count} / {summary.error_count}")
     table.add_row("Overall Score", f"{summary.overall_score}%" if summary.overall_score is not None else "N/A")
+    consistency = summary.category_scores.get("consistency")
+    table.add_row("Consistency", f"{consistency}%" if consistency is not None else "N/A")
     table.add_row("API Calls Used", str(summary.api_calls_used))
     console.print(table)
