@@ -102,7 +102,7 @@
       },
       (response) => {
         btn.disabled = false;
-        btn.textContent = "Check with evalh";
+        btn.textContent = "Check with Litmus";
         renderResult(bar, response);
       }
     );
@@ -120,7 +120,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "evalh-inline-btn";
-      btn.textContent = "Check with evalh";
+      btn.textContent = "Check with Litmus";
 
       const resultBox = document.createElement("div");
       resultBox.className = "evalh-inline-result";
@@ -154,11 +154,11 @@
     toast.id = "evalh-floating-toast";
     if (msg.error) {
       toast.className = "evalh-toast evalh-status-error";
-      toast.textContent = `evalh ERROR: ${msg.error}`;
+      toast.textContent = `Litmus ERROR: ${msg.error}`;
     } else if (msg.check) {
       const st = msg.check.status || "error";
       toast.className = `evalh-toast evalh-status-${st}`;
-      toast.textContent = `evalh ${st.toUpperCase()}: ${msg.check.judge_reason || msg.check.error_message || ""}`;
+      toast.textContent = `Litmus ${st.toUpperCase()}: ${msg.check.judge_reason || msg.check.error_message || ""}`;
     }
     document.body.appendChild(toast);
     window.setTimeout(() => toast.remove(), 8000);

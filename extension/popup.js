@@ -21,7 +21,7 @@ function checkHealth() {
       serverPill.textContent = "Server Ready";
     } else {
       serverPill.className = "pill pill-err";
-      serverPill.textContent = "Run evalh ui";
+      serverPill.textContent = "Run litmus ui";
     }
   });
 }

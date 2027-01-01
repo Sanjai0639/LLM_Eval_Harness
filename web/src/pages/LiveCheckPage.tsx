@@ -42,6 +42,7 @@ export default function LiveCheckPage() {
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [provider, setProvider] = useState("gemini");
   const [model, setModel] = useState("");
+  const [customModelMode, setCustomModelMode] = useState(false);
   const [prompt, setPrompt] = useState("Our shop opens at 9 am. What time does it close?");
   const [context, setContext] = useState("");
   const [expected, setExpected] = useState("");
@@ -69,7 +70,10 @@ export default function LiveCheckPage() {
         const [provs, checks] = await Promise.all([loadProviders(), loadLiveChecks()]);
         setProviders(provs);
         const readyProv = provs.find((p) => p.ready);
-        if (readyProv) setProvider(readyProv.id);
+        if (readyProv) {
+          setProvider(readyProv.id);
+          setModel(readyProv.default_model);
+        }
         setHistory(checks);
         if (checks.length > 0) setLatestResult(checks[0]);
       } catch {
@@ -125,6 +129,14 @@ export default function LiveCheckPage() {
   };
 
   const selectedProviderMeta = providers.find((p) => p.id === provider);
+  const availableModels = selectedProviderMeta?.models ?? [];
+
+  const handleProviderChange = (nextProvId: string) => {
+    setProvider(nextProvId);
+    setCustomModelMode(false);
+    const meta = providers.find((p) => p.id === nextProvId);
+    setModel(meta?.default_model ?? "");
+  };
 
   return (
     <main className="mx-auto max-w-[1280px] px-6 py-8">
@@ -216,42 +228,74 @@ export default function LiveCheckPage() {
               <span>Provider</span>
               <select
                 value={provider}
-                onChange={(e) => setProvider(e.target.value)}
+                onChange={(e) => handleProviderChange(e.target.value)}
                 className="border-[3px] border-black bg-white px-3 py-2 text-sm font-bold"
               >
                 {providers.length > 0 ? (
                   providers.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.id.toUpperCase()} {p.ready ? "(READY)" : "(NEEDS KEY)"}
+                      {p.label} {p.ready ? "(READY)" : "(NEEDS KEY)"}
                     </option>
                   ))
                 ) : (
                   <>
-                    <option value="gemini">GEMINI</option>
-                    <option value="openai">OPENAI</option>
-                    <option value="claude">CLAUDE</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI / ChatGPT</option>
+                    <option value="groq">Groq</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="claude">Anthropic Claude</option>
+                    <option value="ollama">Ollama (Local)</option>
                   </>
                 )}
               </select>
             </label>
 
             <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
-              <span>Model (Optional)</span>
-              <input
-                type="text"
-                list="evalh-model-suggestions"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder={selectedProviderMeta?.default_model ?? "default"}
-                className="font-mono-code border-[3px] border-black bg-white px-3 py-2 text-sm"
-              />
-              <datalist id="evalh-model-suggestions">
-                <option value="gemini-3.5-flash-lite" />
-                <option value="gemini-3.5-flash" />
-                <option value="gemini-4-hydrogen" />
-                <option value="gpt-4o-mini" />
-                <option value="claude-sonnet-5-6" />
-              </datalist>
+              <span>Model</span>
+              {availableModels.length > 0 && !customModelMode ? (
+                <select
+                  value={availableModels.includes(model) ? model : "__custom__"}
+                  onChange={(e) => {
+                    if (e.target.value === "__custom__") {
+                      setCustomModelMode(true);
+                      setModel("");
+                    } else {
+                      setModel(e.target.value);
+                    }
+                  }}
+                  className="font-mono-code border-[3px] border-black bg-white px-3 py-2 text-sm font-bold"
+                >
+                  {availableModels.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                  <option value="__custom__">Custom model ID...</option>
+                </select>
+              ) : (
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    placeholder={selectedProviderMeta?.default_model ?? "model-id"}
+                    className="font-mono-code w-full border-[3px] border-black bg-white px-3 py-2 text-sm"
+                  />
+                  {availableModels.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomModelMode(false);
+                        setModel(selectedProviderMeta?.default_model ?? availableModels[0]);
+                      }}
+                      className="border-[3px] border-black bg-[#F4F4F0] px-2 text-xs font-bold uppercase cursor-pointer"
+                    >
+                      List
+                    </button>
+                  )}
+                </div>
+              )}
             </label>
           </div>
 

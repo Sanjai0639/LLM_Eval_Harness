@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
@@ -86,6 +87,13 @@ async def call_with_retries(
             last_exc = exc
             if not exc.retryable or attempt >= max_retries:
                 raise
+            # Honor upstream retry-after hints on 429 rate limits when backoff > 0
+            if backoff_seconds > 0:
+                match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(exc), re.IGNORECASE)
+                if match:
+                    hinted = min(float(match.group(1)) + 1.0, 38.0)
+                    await asyncio.sleep(hinted)
+                    continue
         except TimeoutError as exc:
             last_exc = exc
             if attempt >= max_retries:

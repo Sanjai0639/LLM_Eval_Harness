@@ -94,7 +94,7 @@ def create_app(
     config_path: str | Path = "config.yaml",
 ) -> FastAPI:
     """Create the FastAPI app serving SQLite runs, live checks, and SSE streaming runs."""
-    app = FastAPI(title="evalh Live Evaluation API", version="0.2.0")
+    app = FastAPI(title="Litmus Live Evaluation API", version="0.3.0")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -119,19 +119,84 @@ def create_app(
                     "id": "gemini",
                     "label": "Google Gemini",
                     "default_model": cfg.target.model,
+                    "models": [
+                        "gemini-3.5-flash-lite",
+                        "gemini-3.5-flash",
+                        "gemini-4-hydrogen",
+                        "gemini-4-neon",
+                        "gemma-4-31b-it",
+                        "gemma-4-26b-a4b-it",
+                    ],
                     "ready": bool(os.environ.get("GEMINI_API_KEY")),
                 },
                 {
                     "id": "openai",
-                    "label": "OpenAI / ChatGPT / Local",
+                    "label": "OpenAI / ChatGPT",
                     "default_model": "gpt-4o-mini",
+                    "models": [
+                        "gpt-4o-mini",
+                        "gpt-4o",
+                        "gpt-4.1-mini",
+                        "o3-mini",
+                    ],
                     "ready": bool(os.environ.get("OPENAI_API_KEY") or os.environ.get("OPENAI_BASE_URL")),
+                },
+                {
+                    "id": "groq",
+                    "label": "Groq (Llama / Mixtral)",
+                    "default_model": "llama-3.3-70b-versatile",
+                    "models": [
+                        "llama-3.3-70b-versatile",
+                        "llama-3.1-8b-instant",
+                        "mixtral-8x7b-32768",
+                        "gemma2-9b-it",
+                    ],
+                    "ready": bool(os.environ.get("GROQ_API_KEY")),
+                },
+                {
+                    "id": "openrouter",
+                    "label": "OpenRouter (Multi-Model)",
+                    "default_model": "meta-llama/llama-3.3-70b-instruct:free",
+                    "models": [
+                        "meta-llama/llama-3.3-70b-instruct:free",
+                        "deepseek/deepseek-chat-v3-0324:free",
+                        "qwen/qwen-2.5-72b-instruct",
+                        "mistralai/mistral-large",
+                    ],
+                    "ready": bool(os.environ.get("OPENROUTER_API_KEY")),
+                },
+                {
+                    "id": "deepseek",
+                    "label": "DeepSeek",
+                    "default_model": "deepseek-chat",
+                    "models": [
+                        "deepseek-chat",
+                        "deepseek-reasoner",
+                    ],
+                    "ready": bool(os.environ.get("DEEPSEEK_API_KEY")),
                 },
                 {
                     "id": "claude",
                     "label": "Anthropic Claude",
                     "default_model": cfg.judge.model,
+                    "models": [
+                        "claude-sonnet-5-6",
+                        "claude-opus-5-6",
+                        "claude-haiku-5-5",
+                    ],
                     "ready": bool(os.environ.get("ANTHROPIC_API_KEY")),
+                },
+                {
+                    "id": "ollama",
+                    "label": "Ollama (Local)",
+                    "default_model": "llama3.2",
+                    "models": [
+                        "llama3.2",
+                        "qwen2.5:7b",
+                        "mistral",
+                        "gemma3:4b",
+                    ],
+                    "ready": bool(os.environ.get("OLLAMA_BASE_URL")),
                 },
             ]
         }

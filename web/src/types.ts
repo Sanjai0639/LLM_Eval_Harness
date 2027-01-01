@@ -104,6 +104,7 @@ export interface ProviderInfo {
   id: string;
   label: string;
   default_model: string;
+  models?: string[];
   ready: boolean;
 }
 

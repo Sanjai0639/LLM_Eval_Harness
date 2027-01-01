@@ -103,14 +103,21 @@ def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
         if (
             fb_provider == "gemini"
             and not os.environ.get("GEMINI_API_KEY")
-            and (os.environ.get("OPENAI_API_KEY") or os.environ.get("OPENAI_BASE_URL"))
         ):
-            fb_provider = "openai"
-            fb_model = (
-                cfg.target.model
-                if cfg.target.provider.lower() == "openai"
-                else "gpt-4o-mini"
-            )
+            for cand_prov, env_vars, default_mod in (
+                ("openai", ("OPENAI_API_KEY", "OPENAI_BASE_URL"), "gpt-4o-mini"),
+                ("groq", ("GROQ_API_KEY",), "llama-3.3-70b-versatile"),
+                ("openrouter", ("OPENROUTER_API_KEY",), "meta-llama/llama-3.3-70b-instruct:free"),
+                ("deepseek", ("DEEPSEEK_API_KEY",), "deepseek-chat"),
+            ):
+                if any(os.environ.get(v) for v in env_vars):
+                    fb_provider = cand_prov
+                    fb_model = (
+                        cfg.target.model
+                        if cfg.target.provider.lower() == cand_prov
+                        else default_mod
+                    )
+                    break
 
         bias = fb_provider == cfg.target.provider.lower()
         return fb_provider, fb_model, bias

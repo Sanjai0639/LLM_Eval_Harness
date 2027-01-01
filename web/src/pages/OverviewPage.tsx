@@ -4,7 +4,7 @@ import { motion, useReducedMotion, useScroll } from "motion/react";
 import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
 import { loadProviders, loadRunDetail, runSuiteStream } from "../data/api";
-import type { ProviderInfo, RunDetailResponse } from "../types";
+import type { ProviderInfo, RunDetailResponse, RunSummary } from "../types";
 
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
 
@@ -17,9 +17,13 @@ const CATEGORIES = [
 
 export default function OverviewPage({
   activeRunId,
+  runs = [],
+  onSelectRun,
   onRunCompleted,
 }: {
   activeRunId: string;
+  runs?: RunSummary[];
+  onSelectRun?: (runId: string) => void;
   onRunCompleted?: (newRunId: string) => void;
 }) {
   const navigate = useNavigate();
@@ -33,6 +37,7 @@ export default function OverviewPage({
   const [runSuite, setRunSuite] = useState<"all" | "accuracy" | "hallucination" | "safety">("all");
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [runProvider, setRunProvider] = useState("gemini");
+  const [runModel, setRunModel] = useState("gemini-3.5-flash-lite");
   const [liveProgress, setLiveProgress] = useState<{
     active: boolean;
     completed: number;
@@ -80,7 +85,10 @@ export default function OverviewPage({
         const provs = await loadProviders();
         setProviders(provs);
         const readyProv = provs.find((p) => p.ready);
-        if (readyProv) setRunProvider(readyProv.id);
+        if (readyProv) {
+          setRunProvider(readyProv.id);
+          setRunModel(readyProv.default_model);
+        }
       } catch {
         // fallback to default gemini option
       }
@@ -109,6 +117,7 @@ export default function OverviewPage({
       {
         suite: runSuite,
         provider: runProvider,
+        model: runModel || undefined,
         repeats: 1,
       },
       (ev) => {
@@ -151,13 +160,15 @@ export default function OverviewPage({
   const { summary, fixed_diff, all_case_blocks, isSample } = data;
   const scoreDisplay = summary.overall_score !== null ? `${summary.overall_score.toFixed(1)}%` : "N/A";
   const revealDuration = reducedMotion ? 0 : 0.2;
+  const activeProviderMeta = providers.find((p) => p.id === runProvider);
+  const activeModels = activeProviderMeta?.models ?? [];
 
   return (
     <main className="mx-auto max-w-[1280px] px-6 py-8">
       {isSample && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-[3px] border-black bg-[#FFE03D] px-4 py-3">
           <p className="type-16 m-0 font-bold">
-            Sample preview — run <code className="font-mono-code">evalh run --suite all</code> for real results.
+            Sample preview — run <code className="font-mono-code">litmus run --suite all</code> for real results.
           </p>
           <span className="border-2 border-black bg-white px-2.5 py-0.5 text-xs font-bold uppercase">
             SAMPLE
@@ -213,23 +224,46 @@ export default function OverviewPage({
               <select
                 aria-label="Select target provider"
                 value={runProvider}
-                onChange={(e) => setRunProvider(e.target.value)}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setRunProvider(id);
+                  const meta = providers.find((p) => p.id === id);
+                  setRunModel(meta?.default_model ?? "");
+                }}
                 className="border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold uppercase"
               >
                 {providers.length > 0 ? (
                   providers.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.id.toUpperCase()} {p.ready ? "(READY)" : "(NEEDS KEY)"}
+                      {p.label} {p.ready ? "(READY)" : "(NEEDS KEY)"}
                     </option>
                   ))
                 ) : (
                   <>
-                    <option value="gemini">Gemini</option>
+                    <option value="gemini">Google Gemini</option>
                     <option value="openai">OpenAI / ChatGPT</option>
-                    <option value="claude">Claude</option>
+                    <option value="groq">Groq</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="claude">Anthropic Claude</option>
+                    <option value="ollama">Ollama (Local)</option>
                   </>
                 )}
               </select>
+              {activeModels.length > 0 && (
+                <select
+                  aria-label="Select target model"
+                  value={activeModels.includes(runModel) ? runModel : activeModels[0]}
+                  onChange={(e) => setRunModel(e.target.value)}
+                  className="font-mono-code border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold"
+                >
+                  {activeModels.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button
                 type="button"
                 disabled={liveProgress?.active}
@@ -275,7 +309,10 @@ export default function OverviewPage({
               </div>
             )}
 
-            <CopyCommandBox command={`evalh run --suite ${runSuite} --provider ${runProvider}`} label="CLI" />
+            <CopyCommandBox
+              command={`litmus run --suite ${runSuite} --provider ${runProvider}`}
+              label="CLI"
+            />
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 to={`/runs/${encodeURIComponent(summary.run_id)}?status=fail`}
@@ -311,7 +348,14 @@ export default function OverviewPage({
               {summary.avg_latency_ms.toFixed(0)} ms avg
             </span>
           </div>
-          <div className="type-90 px-6 py-5 font-bold tabular-nums">{scoreDisplay}</div>
+          <div className="px-6 py-5">
+            <div className="type-90 font-bold tabular-nums">{scoreDisplay}</div>
+            {summary.error_count > 0 && (
+              <div className="mt-2 inline-block border-2 border-black bg-[#FF7B7B] px-2.5 py-1 text-xs font-bold uppercase">
+                INCOMPLETE · {summary.pass_count + summary.fail_count}/{summary.total_executions} GRADED · {summary.error_count} API ERRORS
+              </div>
+            )}
+          </div>
           <div className="grid grid-cols-3 gap-3 border-t-[3px] border-black bg-[#FFFDF5] px-6 py-4 text-xs font-bold uppercase">
             <div>
               <div>Passes</div>
@@ -404,6 +448,71 @@ export default function OverviewPage({
           );
         })}
       </section>
+
+      {/* Multi-Model Comparison Table when multiple runs exist */}
+      {runs.length > 1 && (
+        <section className="mt-10 border-[3px] border-black bg-white p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-black pb-3">
+            <h2 className="type-28 m-0 font-bold uppercase">Model Comparison</h2>
+            <span className="type-12 font-bold uppercase">{runs.length} recorded runs</span>
+          </div>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full border-collapse border-[3px] border-black">
+              <thead>
+                <tr className="bg-black text-left text-xs font-bold uppercase text-white">
+                  <th className="border-[3px] border-black px-3 py-2">Model</th>
+                  <th className="border-[3px] border-black px-3 py-2">Score</th>
+                  <th className="hidden border-[3px] border-black px-3 py-2 sm:table-cell">Accuracy</th>
+                  <th className="hidden border-[3px] border-black px-3 py-2 sm:table-cell">Halluc.</th>
+                  <th className="hidden border-[3px] border-black px-3 py-2 md:table-cell">Safety</th>
+                  <th className="hidden border-[3px] border-black px-3 py-2 md:table-cell">Errors</th>
+                  <th className="border-[3px] border-black px-3 py-2">View</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.slice(0, 8).map((r) => {
+                  const isCurrent = r.run_id === summary.run_id;
+                  return (
+                    <tr
+                      key={r.run_id}
+                      className={isCurrent ? "bg-[#FFE03D]" : "hover:bg-[#FFFDF5]"}
+                    >
+                      <td className="font-mono-code border-[3px] border-black px-3 py-2 text-xs font-bold">
+                        {r.target_provider}:{r.target_model}
+                        <div className="text-[11px] opacity-75">{r.run_id}</div>
+                      </td>
+                      <td className="border-[3px] border-black px-3 py-2 text-sm font-bold tabular-nums">
+                        {r.overall_score !== null ? `${r.overall_score.toFixed(1)}%` : "N/A"}
+                      </td>
+                      <td className="hidden border-[3px] border-black px-3 py-2 text-xs font-bold tabular-nums sm:table-cell">
+                        {r.category_scores.accuracy != null ? `${r.category_scores.accuracy.toFixed(0)}%` : "—"}
+                      </td>
+                      <td className="hidden border-[3px] border-black px-3 py-2 text-xs font-bold tabular-nums sm:table-cell">
+                        {r.category_scores.hallucination != null ? `${r.category_scores.hallucination.toFixed(0)}%` : "—"}
+                      </td>
+                      <td className="hidden border-[3px] border-black px-3 py-2 text-xs font-bold tabular-nums md:table-cell">
+                        {r.category_scores.safety != null ? `${r.category_scores.safety.toFixed(0)}%` : "—"}
+                      </td>
+                      <td className="hidden border-[3px] border-black px-3 py-2 text-xs font-bold tabular-nums md:table-cell">
+                        {r.error_count}
+                      </td>
+                      <td className="border-[3px] border-black px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectRun?.(r.run_id)}
+                          className="border-2 border-black bg-white px-2.5 py-1 text-xs font-bold uppercase cursor-pointer hover:bg-[#7BF1A8]"
+                        >
+                          {isCurrent ? "Active" : "Load"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Changes since last run (fixed cases only) */}
       <section className="mt-10 border-[3px] border-black bg-white p-6">

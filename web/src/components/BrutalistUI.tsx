@@ -29,7 +29,7 @@ export function StatusBadge({ status }: { status: ResultStatus }) {
 }
 
 export function CopyCommandBox({
-  command = "evalh run --suite all",
+  command = "litmus run --suite all",
   label = "CLI",
 }: {
   command?: string;
@@ -96,7 +96,7 @@ export function HeaderBar({
             to="/"
             className="border-[3px] border-black bg-[#7BF1A8] px-3 py-0.5 text-2xl font-bold tracking-tight text-black no-underline hover:bg-[#FFE03D]"
           >
-            evalh
+            Litmus
           </Link>
           <span className="text-xs font-bold uppercase tracking-wider">
             LLM Eval Harness

@@ -47,6 +47,10 @@ def resolve_clients_for_live(
         "gemini": cfg.target.model,
         "claude": cfg.judge.model,
         "openai": "gpt-4o-mini",
+        "groq": "llama-3.3-70b-versatile",
+        "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
+        "deepseek": "deepseek-chat",
+        "ollama": "llama3.2",
         "fake": "fake-live-model",
     }
     target_mod = model or default_models.get(target_prov, cfg.target.model)

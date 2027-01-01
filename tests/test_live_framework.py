@@ -52,6 +52,23 @@ def test_build_client_supports_openai() -> None:
     assert isinstance(client, OpenAICompatClient)
 
 
+def test_build_client_supports_multi_model_presets(monkeypatch) -> None:
+    for prov, env_var, model in (
+        ("groq", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
+        ("openrouter", "OPENROUTER_API_KEY", "meta-llama/llama-3.3-70b-instruct:free"),
+        ("deepseek", "DEEPSEEK_API_KEY", "deepseek-chat"),
+    ):
+        monkeypatch.setenv(env_var, "test-key")
+        c = build_client(prov, model)
+        assert isinstance(c, OpenAICompatClient)
+        assert c.provider_name == prov
+        assert c.model_name == model
+
+    ollama = build_client("ollama", "llama3.2")
+    assert isinstance(ollama, OpenAICompatClient)
+    assert ollama.provider_name == "ollama"
+
+
 def test_judge_falls_back_to_openai_when_only_openai_key_set(monkeypatch) -> None:
     from evalh.config import resolve_judge_provider
 

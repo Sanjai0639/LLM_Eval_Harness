@@ -1,6 +1,6 @@
-# evalh — Dynamic LLM Evaluation Harness
+# Litmus — Dynamic LLM Evaluation Harness
 
-`evalh` is a Python CLI and read-only inspection interface that evaluates LLMs across **accuracy, hallucination, safety, and consistency**. It combines deterministic rule graders, an injection-isolated AI judge, quote-verified document test generation, 5-variation consistency checks, and multi-round adaptive prompt-injection testing.
+`Litmus` (CLI: `litmus` / `evalh`) is a Python CLI, web console, and browser extension that evaluates LLMs across **accuracy, hallucination, safety, and consistency**. It combines deterministic rule graders, an injection-isolated AI judge, quote-verified document test generation, 5-variation consistency checks, and multi-round adaptive prompt-injection testing.
 
 ## Setup
 
@@ -16,9 +16,10 @@ cp .env.example .env
 ```
 
 Set your API keys in `.env`:
-- `GEMINI_API_KEY`: used for the target model (`gemini-4-hydrogen` via `google-genai`) and generator.
-- `ANTHROPIC_API_KEY`: used for the AI judge (`claude-sonnet-5-6` via `anthropic`). If unset, `evalh` falls back to Gemini and prints a **self-grading bias warning** in the console, HTML report, and web UI.
-- `OPENAI_API_KEY` (optional) & `OPENAI_BASE_URL` (optional): enables the `openai` provider for OpenAI/ChatGPT, OpenRouter, Ollama, or vLLM.
+- `GEMINI_API_KEY`: Google Gemini (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-4-hydrogen`, `gemma-4-31b-it`).
+- `ANTHROPIC_API_KEY`: Anthropic Claude (`claude-sonnet-5-6`, `claude-opus-5-6`, `claude-haiku-5-5`). If unset, Litmus falls back to Gemini / OpenAI / Groq / OpenRouter / DeepSeek and prints a **self-grading bias warning** when judge matches target.
+- `OPENAI_API_KEY` (optional): OpenAI (`gpt-4o-mini`, `gpt-4o`, `gpt-4.1-mini`, `o3-mini`).
+- `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL` (optional): multi-model support across Llama 3.3, Qwen 2.5, DeepSeek, Mistral, and local Ollama models.
 
 ## Commands
 

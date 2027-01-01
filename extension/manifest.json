@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "evalh — LLM Response Checker",
+  "name": "Litmus — LLM Response Checker",
   "version": "0.1.0",
-  "description": "Check ChatGPT, Gemini, and Claude replies live against your local evalh harness for hallucinations, errors, and leaks.",
+  "description": "Check ChatGPT, Gemini, and Claude replies live with Litmus for hallucinations, errors, and leaks.",
   "permissions": ["activeTab", "contextMenus", "storage"],
   "host_permissions": [
     "http://127.0.0.1:8000/*",
@@ -15,7 +15,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "evalh Response Checker"
+    "default_title": "Litmus Response Checker"
   },
   "background": {
     "service_worker": "background.js"

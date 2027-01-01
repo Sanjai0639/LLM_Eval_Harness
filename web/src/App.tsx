@@ -41,6 +41,8 @@ function AppShell() {
           element={
             <OverviewPage
               activeRunId={activeRunId}
+              runs={runs}
+              onSelectRun={(id) => setActiveRunId(id)}
               onRunCompleted={(newId) => {
                 void refreshRuns(newId);
               }}
