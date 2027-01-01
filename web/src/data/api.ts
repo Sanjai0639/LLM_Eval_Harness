@@ -100,6 +100,69 @@ export function subscribeRunStream(
   return () => source.close();
 }
 
+export function runSuiteStream(
+  payload: {
+    suite: "all" | "accuracy" | "hallucination" | "safety";
+    provider: string;
+    model?: string;
+    repeats: number;
+  },
+  onEvent: (event: RunProgressEvent) => void,
+  onError: (msg: string) => void
+): () => void {
+  const controller = new AbortController();
+
+  void (async () => {
+    try {
+      const res = await fetch("/api/runs/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        let detail = `Request failed (${res.status})`;
+        try {
+          const body = (await res.json()) as { detail?: string };
+          if (body.detail) detail = body.detail;
+        } catch {
+          // ignore
+        }
+        onError(detail);
+        return;
+      }
+      if (!res.body) {
+        onError("Streaming not supported by browser.");
+        return;
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const chunk of parts) {
+          for (const line of chunk.split("\n")) {
+            if (line.startsWith("data: ")) {
+              const ev = JSON.parse(line.slice(6)) as RunProgressEvent;
+              onEvent(ev);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) {
+        onError(err instanceof Error ? err.message : "Live stream failed.");
+      }
+    }
+  })();
+
+  return () => controller.abort();
+}
+
 export async function loadRuns(): Promise<{ runs: RunSummary[]; isSample: boolean }> {
   const data = await fetchJson<{ runs: RunSummary[] }>("/api/runs");
   if (data.runs.length === 0) {

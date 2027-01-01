@@ -174,3 +174,29 @@ def test_api_live_evaluate_and_sse_streaming_run(tmp_path: Path) -> None:
     saved_run = client.get(f"/api/runs/{run_id}")
     assert saved_run.status_code == 200
     assert saved_run.json()["summary"]["run_id"] == run_id
+
+    # Single-request POST /api/runs/stream (Vercel serverless compatible)
+    with client.stream(
+        "POST",
+        "/api/runs/stream",
+        json={"suite": "accuracy", "provider": "fake", "repeats": 1},
+    ) as direct_stream:
+        direct_body = "".join(direct_stream.iter_text())
+    assert '"type": "progress"' in direct_body
+    assert '"type": "complete"' in direct_body
+
+
+def test_vercel_config_resolves_tmp_db_and_api_entrypoint(monkeypatch, tmp_path: Path) -> None:
+    from evalh.config import load_config
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("EVALH_DB_PATH", raising=False)
+    cfg = load_config("config.yaml")
+    assert cfg.storage.db_path == "/tmp/evalh.db"
+
+    monkeypatch.setenv("EVALH_DB_PATH", str(tmp_path / "vercel_test.db"))
+    from api.index import app as vercel_app
+
+    client = TestClient(vercel_app)
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/providers").status_code == 200

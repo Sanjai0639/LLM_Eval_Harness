@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion, useScroll } from "motion/react";
 import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
-import { loadRunDetail, startLiveRun, subscribeRunStream } from "../data/api";
+import { loadRunDetail, runSuiteStream } from "../data/api";
 import type { RunDetailResponse } from "../types";
 
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
@@ -79,70 +79,54 @@ export default function OverviewPage({
     };
   }, []);
 
-  const handleLaunchLiveRun = async () => {
+  const handleLaunchLiveRun = () => {
     unsubRef.current?.();
+    const expectedTotal = runSuite === "all" ? 30 : 10;
     setLiveProgress({
       active: true,
       completed: 0,
-      total: 1,
+      total: expectedTotal,
       lastCase: "Starting...",
       passes: 0,
       fails: 0,
       errors: 0,
     });
-    try {
-      const started = await startLiveRun({
+    unsubRef.current = runSuiteStream(
+      {
         suite: runSuite,
         provider: runProvider,
         repeats: 1,
-      });
-      setLiveProgress((prev) =>
-        prev ? { ...prev, total: started.total_executions } : null
-      );
-      unsubRef.current = subscribeRunStream(
-        started.run_id,
-        (ev) => {
-          if (ev.type === "progress") {
-            setLiveProgress((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    completed: ev.completed ?? prev.completed,
-                    total: ev.total ?? prev.total,
-                    lastCase: ev.case_id ?? prev.lastCase,
-                    passes: prev.passes + (ev.status === "pass" ? 1 : 0),
-                    fails: prev.fails + (ev.status === "fail" ? 1 : 0),
-                    errors: prev.errors + (ev.status === "error" ? 1 : 0),
-                  }
-                : null
-            );
-          } else if (ev.type === "complete") {
-            setLiveProgress(null);
-            onRunCompleted?.(ev.run_id);
-            void fetchDetail();
-          } else if (ev.type === "error") {
-            setLiveProgress((prev) =>
-              prev ? { ...prev, active: false, errMsg: ev.detail ?? "Run error" } : null
-            );
-          }
-        },
-        (msg) =>
+      },
+      (ev) => {
+        if (ev.type === "progress") {
           setLiveProgress((prev) =>
-            prev ? { ...prev, active: false, errMsg: msg } : null
-          )
-      );
-    } catch (err) {
-      setLiveProgress({
-        active: false,
-        completed: 0,
-        total: 0,
-        lastCase: "",
-        passes: 0,
-        fails: 0,
-        errors: 0,
-        errMsg: err instanceof Error ? err.message : "Failed to start live run.",
-      });
-    }
+            prev
+              ? {
+                  ...prev,
+                  completed: ev.completed ?? prev.completed,
+                  total: ev.total ?? prev.total,
+                  lastCase: ev.case_id ?? prev.lastCase,
+                  passes: prev.passes + (ev.status === "pass" ? 1 : 0),
+                  fails: prev.fails + (ev.status === "fail" ? 1 : 0),
+                  errors: prev.errors + (ev.status === "error" ? 1 : 0),
+                }
+              : null
+          );
+        } else if (ev.type === "complete") {
+          setLiveProgress(null);
+          onRunCompleted?.(ev.run_id);
+          void fetchDetail();
+        } else if (ev.type === "error") {
+          setLiveProgress((prev) =>
+            prev ? { ...prev, active: false, errMsg: ev.detail ?? "Run error" } : null
+          );
+        }
+      },
+      (msg) =>
+        setLiveProgress((prev) =>
+          prev ? { ...prev, active: false, errMsg: msg } : null
+        )
+    );
   };
 
   if (loading) return <LoadingState message="Loading run..." />;

@@ -57,13 +57,35 @@ class AppConfig(BaseModel):
 def load_config(path: str | Path = "config.yaml") -> AppConfig:
     """Load .env and parse YAML configuration into AppConfig."""
     load_dotenv(override=False)
+    repo_root = Path(__file__).resolve().parent.parent
     cfg_path = Path(path)
-    if not cfg_path.exists():
-        return AppConfig()
+    if not cfg_path.exists() and not cfg_path.is_absolute():
+        candidate = repo_root / cfg_path
+        if candidate.exists():
+            cfg_path = candidate
 
-    with cfg_path.open("r", encoding="utf-8") as fh:
-        raw: dict[str, Any] = yaml.safe_load(fh) or {}
-    return AppConfig.model_validate(raw)
+    if not cfg_path.exists():
+        cfg = AppConfig()
+    else:
+        with cfg_path.open("r", encoding="utf-8") as fh:
+            raw: dict[str, Any] = yaml.safe_load(fh) or {}
+        cfg = AppConfig.model_validate(raw)
+
+    # Resolve suites_dir reliably even when invoked from a different working directory (e.g. Vercel)
+    suites_path = Path(cfg.storage.suites_dir)
+    if not suites_path.exists() and not suites_path.is_absolute():
+        repo_suites = repo_root / suites_path
+        if repo_suites.exists():
+            cfg.storage.suites_dir = str(repo_suites)
+
+    # On Vercel serverless, the repo filesystem is read-only except /tmp
+    env_db = os.environ.get("EVALH_DB_PATH")
+    if env_db:
+        cfg.storage.db_path = env_db
+    elif os.environ.get("VERCEL") and not Path(cfg.storage.db_path).is_absolute():
+        cfg.storage.db_path = f"/tmp/{Path(cfg.storage.db_path).name}"
+
+    return cfg
 
 
 def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:

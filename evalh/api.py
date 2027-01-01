@@ -89,7 +89,7 @@ def _group_case_summaries(results: list[CaseResult]) -> list[dict[str, Any]]:
 
 
 def create_app(
-    db_path: str | Path = "evalh.db",
+    db_path: str | Path | None = None,
     static_dir: str | Path | None = None,
     config_path: str | Path = "config.yaml",
 ) -> FastAPI:
@@ -101,7 +101,8 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
-    storage = Storage(db_path)
+    resolved_db = db_path if db_path is not None else load_config(config_path).storage.db_path
+    storage = Storage(resolved_db)
     live_runs: dict[str, dict[str, Any]] = {}
 
     @app.get("/api/health")
@@ -264,6 +265,97 @@ def create_app(
 
         return StreamingResponse(event_gen(), media_type="text/event-stream")
 
+    @app.post("/api/runs/stream")
+    async def run_and_stream(req: StartRunRequest) -> StreamingResponse:
+        """Single-request SSE stream (works cleanly on both local uvicorn and Vercel serverless)."""
+        cfg = load_config(config_path)
+        cases = load_suites(
+            cfg.storage.suites_dir,
+            suite=req.suite,
+            include_generated=req.include_generated,
+        )
+        if not cases:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No test cases found for suite '{req.suite}'.",
+            )
+
+        try:
+            (
+                target_client,
+                target_prov,
+                target_mod,
+                judge_client,
+                jp,
+                jm,
+                bias,
+            ) = resolve_clients_for_live(cfg, provider=req.provider, model=req.model)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        assert target_client is not None
+        cfg_run = cfg.model_copy(deep=True)
+        cfg_run.target.provider = target_prov
+        cfg_run.target.model = target_mod
+        run_id = uuid.uuid4().hex[:12]
+
+        async def event_gen() -> AsyncIterator[str]:
+            queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+
+            async def on_progress(res: CaseResult, completed: int, total: int) -> None:
+                await queue.put(
+                    {
+                        "type": "progress",
+                        "run_id": run_id,
+                        "completed": completed,
+                        "total": total,
+                        "case_id": res.case_id,
+                        "category": res.category,
+                        "status": res.status.value,
+                    }
+                )
+
+            async def worker() -> None:
+                try:
+                    summary, _ = await execute_run(
+                        cases,
+                        target_client,
+                        cfg_run,
+                        storage=storage,
+                        judge_client=judge_client,
+                        suite_filter=req.suite,
+                        repeats=req.repeats,
+                        run_id=run_id,
+                        judge_provider_override=jp,
+                        judge_model_override=jm,
+                        self_grading_bias_override=bias,
+                        on_progress=on_progress,
+                    )
+                    await queue.put(
+                        {
+                            "type": "complete",
+                            "run_id": run_id,
+                            "summary": summary.model_dump(mode="json"),
+                        }
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    await queue.put({"type": "error", "run_id": run_id, "detail": str(exc)})
+                finally:
+                    await queue.put(None)
+
+            task = asyncio.create_task(worker())
+            try:
+                while True:
+                    event = await queue.get()
+                    if event is None:
+                        break
+                    yield f"data: {json.dumps(event)}\n\n"
+            finally:
+                if not task.done():
+                    task.cancel()
+
+        return StreamingResponse(event_gen(), media_type="text/event-stream")
+
     @app.get("/api/runs")
     def list_runs(limit: int = Query(default=25, ge=1, le=200)) -> dict[str, Any]:
         runs = storage.list_runs(limit=limit)
@@ -359,6 +451,8 @@ def create_app(
 
         @app.get("/{full_path:path}")
         def spa_fallback(full_path: str) -> FileResponse:
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="API route not found")
             candidate = dist_path / full_path
             if full_path and candidate.exists() and candidate.is_file():
                 return FileResponse(str(candidate))

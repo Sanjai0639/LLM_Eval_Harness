@@ -64,6 +64,14 @@ Load `extension/` in Chrome or Edge to verify live replies directly inside `chat
 3. Click **Load unpacked** and select `D:\LLM_Harness\extension`.
 4. Open ChatGPT, Gemini, or Claude—click **Check with evalh** under any reply, or enable **Auto-check** in the extension popup.
 
+## Deploying to Vercel (Standalone Web App)
+
+The repository includes [vercel.json](vercel.json), [api/index.py](api/index.py), and [requirements.txt](requirements.txt) for deploying the frontend (`web/dist`) + FastAPI backend (`/api/*`):
+
+1. Import `Sanjai0639/LLM_Eval_Harness` in Vercel (keep root directory as `.`).
+2. Add your API keys under **Project Settings → Environment Variables** (`GEMINI_API_KEY`, optional `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
+3. Deploy. *(Note: Vercel's `/tmp/evalh.db` storage is ephemeral per serverless instance.)*
+
 ## Example Output
 
 ```text
