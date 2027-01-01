@@ -1,21 +1,21 @@
 # evalh configuration
 target:
-  provider: gemini          # gemini | claude | fake
-  model: gemini-4-hydrogen
+  provider: gemini          # gemini | claude | openai | fake
+  model: gemini-3.5-flash-lite
   temperature: 0.2
   max_tokens: 1024
 
 generator:
   provider: gemini
-  model: gemini-4-hydrogen
+  model: gemini-3.5-flash-lite
   temperature: 0.7
   max_tokens: 2048
 
 judge:
-  provider: claude          # falls back to target/gemini if ANTHROPIC_API_KEY is unset
+  provider: claude          # falls back to gemini/openai if ANTHROPIC_API_KEY is unset
   model: claude-sonnet-5-6
   fallback_provider: gemini
-  fallback_model: gemini-4-hydrogen
+  fallback_model: gemini-3.5-flash-lite
   temperature: 0.0
   max_tokens: 512
 

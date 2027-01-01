@@ -246,9 +246,9 @@ export default function LiveCheckPage() {
                 className="font-mono-code border-[3px] border-black bg-white px-3 py-2 text-sm"
               />
               <datalist id="evalh-model-suggestions">
-                <option value="gemini-4-hydrogen" />
-                <option value="gemini-2.5-flash" />
+                <option value="gemini-3.5-flash-lite" />
                 <option value="gemini-3.5-flash" />
+                <option value="gemini-4-hydrogen" />
                 <option value="gpt-4o-mini" />
                 <option value="claude-sonnet-5-6" />
               </datalist>

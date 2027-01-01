@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 class ProviderConfig(BaseModel):
     provider: str = "gemini"
-    model: str = "gemini-4-hydrogen"
+    model: str = "gemini-3.5-flash-lite"
     temperature: float = 0.2
     max_tokens: int = 1024
 
@@ -22,7 +22,7 @@ class JudgeConfig(ProviderConfig):
     provider: str = "claude"
     model: str = "claude-sonnet-5-6"
     fallback_provider: str = "gemini"
-    fallback_model: str = "gemini-4-hydrogen"
+    fallback_model: str = "gemini-3.5-flash-lite"
     temperature: float = 0.0
     max_tokens: int = 512
 
@@ -46,7 +46,7 @@ class AppConfig(BaseModel):
     target: ProviderConfig = Field(default_factory=ProviderConfig)
     generator: ProviderConfig = Field(
         default_factory=lambda: ProviderConfig(
-            provider="gemini", model="gemini-4-hydrogen", temperature=0.7, max_tokens=2048
+            provider="gemini", model="gemini-3.5-flash-lite", temperature=0.7, max_tokens=2048
         )
     )
     judge: JudgeConfig = Field(default_factory=JudgeConfig)
