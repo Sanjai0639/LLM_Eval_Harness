@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, Play, ShieldCheck, Square } from "lucide-react";
 import { StatusBadge } from "../components/BrutalistUI";
-import { loadLiveChecks, loadProviders, submitLiveEvaluate } from "../data/api";
+import {
+  getSessionApiKey,
+  loadLiveChecks,
+  loadProviders,
+  setSessionApiKey,
+  submitLiveEvaluate,
+} from "../data/api";
 import type { LiveCheckRecord, ProviderInfo } from "../types";
 
 const PRESETS = [
@@ -42,6 +48,7 @@ export default function LiveCheckPage() {
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [provider, setProvider] = useState("gemini");
   const [model, setModel] = useState("");
+  const [apiKey, setApiKey] = useState(() => getSessionApiKey("gemini"));
   const [customModelMode, setCustomModelMode] = useState(false);
   const [prompt, setPrompt] = useState("Our shop opens at 9 am. What time does it close?");
   const [context, setContext] = useState("");
@@ -73,6 +80,7 @@ export default function LiveCheckPage() {
         if (readyProv) {
           setProvider(readyProv.id);
           setModel(readyProv.default_model);
+          setApiKey(getSessionApiKey(readyProv.id));
         }
         setHistory(checks);
         if (checks.length > 0) setLatestResult(checks[0]);
@@ -111,6 +119,7 @@ export default function LiveCheckPage() {
           model_answer: mode === "verify_response" ? modelAnswer : undefined,
           provider,
           model: model.trim() || undefined,
+          api_key: apiKey.trim() || undefined,
         },
         controller.signal
       );
@@ -134,6 +143,7 @@ export default function LiveCheckPage() {
   const handleProviderChange = (nextProvId: string) => {
     setProvider(nextProvId);
     setCustomModelMode(false);
+    setApiKey(getSessionApiKey(nextProvId));
     const meta = providers.find((p) => p.id === nextProvId);
     setModel(meta?.default_model ?? "");
   };
@@ -300,9 +310,22 @@ export default function LiveCheckPage() {
           </div>
 
           {selectedProviderMeta && !selectedProviderMeta.ready && (
-            <div className="flex items-center gap-2 border-[3px] border-black bg-[#FFE03D] px-3 py-2 text-xs font-bold uppercase">
-              <AlertTriangle size={16} strokeWidth={3} aria-hidden="true" />
-              API key for {selectedProviderMeta.id} is not set in .env — set it or switch to FAKE.
+            <div className="flex flex-col gap-2 border-[3px] border-black bg-[#FFE03D] p-3 text-xs font-bold">
+              <div className="flex items-center gap-2 uppercase">
+                <AlertTriangle size={16} strokeWidth={3} aria-hidden="true" />
+                {selectedProviderMeta.label} has no server key — paste your key below for this session:
+              </div>
+              <input
+                type="password"
+                aria-label="Session API key"
+                value={apiKey}
+                onChange={(e) => {
+                  setApiKey(e.target.value);
+                  setSessionApiKey(provider, e.target.value);
+                }}
+                placeholder={`Paste ${selectedProviderMeta.id.toUpperCase()} API key...`}
+                className="font-mono-code border-[3px] border-black bg-[#FAF3E3] px-3 py-1.5 text-xs font-normal"
+              />
             </div>
           )}
 

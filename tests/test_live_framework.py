@@ -220,3 +220,29 @@ def test_vercel_config_resolves_tmp_db_and_api_entrypoint(monkeypatch, tmp_path:
     client = TestClient(vercel_app)
     assert client.get("/api/health").status_code == 200
     assert client.get("/api/providers").status_code == 200
+
+
+def test_request_api_key_override_works_when_env_unset(monkeypatch) -> None:
+    from evalh.live import resolve_clients_for_live
+
+    for var in (
+        "GEMINI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "GROQ_API_KEY",
+        "OPENROUTER_API_KEY",
+        "DEEPSEEK_API_KEY",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    cfg = AppConfig()
+    target, tp, tm, judge, jp, jm, bias = resolve_clients_for_live(
+        cfg, provider="gemini", model="gemini-3.5-flash-lite", api_key="session-key-123"
+    )
+    assert target is not None
+    assert judge is not None
+    assert tp == "gemini"
+    assert tm == "gemini-3.5-flash-lite"
+    assert jp == "gemini"
+    assert jm == "gemini-3.5-flash-lite"
+    assert bias is True

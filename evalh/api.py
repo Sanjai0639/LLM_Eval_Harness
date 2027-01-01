@@ -33,12 +33,14 @@ class EvaluateRequest(BaseModel):
     model_answer: str | None = None
     provider: str = "gemini"
     model: str | None = None
+    api_key: str | None = None
 
 
 class StartRunRequest(BaseModel):
     suite: Literal["all", "accuracy", "hallucination", "safety"] = "all"
     provider: str = "gemini"
     model: str | None = None
+    api_key: str | None = None
     repeats: int = Field(default=1, ge=1, le=5)
     include_generated: bool = False
 
@@ -222,6 +224,7 @@ def create_app(
                 model_answer=req.model_answer,
                 provider=req.provider,
                 model=req.model,
+                api_key=req.api_key,
                 storage=storage,
             )
         except Exception as exc:
@@ -251,7 +254,9 @@ def create_app(
                 jp,
                 jm,
                 bias,
-            ) = resolve_clients_for_live(cfg, provider=req.provider, model=req.model)
+            ) = resolve_clients_for_live(
+                cfg, provider=req.provider, model=req.model, api_key=req.api_key
+            )
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -355,7 +360,9 @@ def create_app(
                 jp,
                 jm,
                 bias,
-            ) = resolve_clients_for_live(cfg, provider=req.provider, model=req.model)
+            ) = resolve_clients_for_live(
+                cfg, provider=req.provider, model=req.model, api_key=req.api_key
+            )
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

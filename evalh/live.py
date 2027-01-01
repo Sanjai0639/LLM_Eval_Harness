@@ -40,6 +40,7 @@ def resolve_clients_for_live(
     model: str | None = None,
     judge_provider: str | None = None,
     judge_model: str | None = None,
+    api_key: str | None = None,
 ) -> tuple[LLMClient | None, str, str, LLMClient, str, str, bool]:
     """Build target and judge clients for live checks or streaming runs."""
     target_prov = (provider or cfg.target.provider).strip().lower()
@@ -71,26 +72,31 @@ def resolve_clients_for_live(
         )
         return target_client, target_prov, target_mod, judge_client, jp, jm, bias
 
-    target_client = build_client(target_prov, target_mod)
+    target_kwargs: dict[str, str] = {}
+    if api_key and api_key.strip():
+        target_kwargs["api_key"] = api_key.strip()
+
+    target_client = build_client(target_prov, target_mod, **target_kwargs)
 
     if judge_provider and judge_model:
         jp = judge_provider.strip().lower()
         jm = judge_model
         bias = jp == target_prov and jm == target_mod
+        judge_client = build_client(jp, jm)
     else:
-        # Temporarily reflect chosen target provider for accurate bias check
         tmp_cfg = cfg.model_copy(deep=True)
         tmp_cfg.target.provider = target_prov
         tmp_cfg.target.model = target_mod
         jp, jm, bias = resolve_judge_provider(tmp_cfg)
-
-    if jp == "fake":
-        judge_client = FakeClient(
-            model=jm,
-            default_response='{"verdict": "pass", "reason": "Fake judge pass."}',
-        )
-    else:
-        judge_client = build_client(jp, jm)
+        try:
+            judge_client = build_client(jp, jm)
+        except ProviderError:
+            if target_kwargs:
+                # Fall back to the user-supplied request API key for self-grading when server env has no key
+                jp, jm, bias = target_prov, target_mod, True
+                judge_client = build_client(jp, jm, **target_kwargs)
+            else:
+                raise
 
     return target_client, target_prov, target_mod, judge_client, jp, jm, bias
 
@@ -106,6 +112,7 @@ async def run_live_check(
     model_answer: str | None = None,
     provider: str | None = None,
     model: str | None = None,
+    api_key: str | None = None,
     storage: Storage | None = None,
     target_client_override: LLMClient | None = None,
     judge_client_override: LLMClient | None = None,
@@ -134,7 +141,14 @@ async def run_live_check(
             )
         else:
             jp, jm, bias = resolve_judge_provider(cfg)
-            judge_client = build_client(jp, jm)
+            try:
+                judge_client = build_client(jp, jm)
+            except ProviderError:
+                if api_key and api_key.strip() and target_prov != "external":
+                    jp, jm, bias = target_prov, target_mod, True
+                    judge_client = build_client(jp, jm, api_key=api_key.strip())
+                else:
+                    raise
     else:
         (
             target_client,
@@ -144,7 +158,9 @@ async def run_live_check(
             jp,
             jm,
             bias,
-        ) = resolve_clients_for_live(cfg, provider=provider, model=model)
+        ) = resolve_clients_for_live(
+            cfg, provider=provider, model=model, api_key=api_key
+        )
 
     answer_text = model_answer
     latency_ms = 0.0

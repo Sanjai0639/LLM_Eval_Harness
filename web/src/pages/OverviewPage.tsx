@@ -3,7 +3,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion, useScroll } from "motion/react";
 import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
-import { cacheRunDetail, loadProviders, loadRunDetail, runSuiteStream } from "../data/api";
+import {
+  cacheRunDetail,
+  getSessionApiKey,
+  loadProviders,
+  loadRunDetail,
+  runSuiteStream,
+  setSessionApiKey,
+} from "../data/api";
 import type { ProviderInfo, RunDetailResponse, RunSummary } from "../types";
 
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
@@ -38,6 +45,7 @@ export default function OverviewPage({
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [runProvider, setRunProvider] = useState("gemini");
   const [runModel, setRunModel] = useState("gemini-3.5-flash-lite");
+  const [runApiKey, setRunApiKey] = useState(() => getSessionApiKey("gemini"));
   const [liveProgress, setLiveProgress] = useState<{
     active: boolean;
     completed: number;
@@ -88,6 +96,7 @@ export default function OverviewPage({
         if (readyProv) {
           setRunProvider(readyProv.id);
           setRunModel(readyProv.default_model);
+          setRunApiKey(getSessionApiKey(readyProv.id));
         }
       } catch {
         // fallback to default gemini option
@@ -118,6 +127,7 @@ export default function OverviewPage({
         suite: runSuite,
         provider: runProvider,
         model: runModel || undefined,
+        api_key: runApiKey.trim() || undefined,
         repeats: 1,
       },
       (ev) => {
@@ -234,6 +244,7 @@ export default function OverviewPage({
                 onChange={(e) => {
                   const id = e.target.value;
                   setRunProvider(id);
+                  setRunApiKey(getSessionApiKey(id));
                   const meta = providers.find((p) => p.id === id);
                   setRunModel(meta?.default_model ?? "");
                 }}
@@ -289,8 +300,21 @@ export default function OverviewPage({
             </div>
 
             {activeProviderMeta && !activeProviderMeta.ready && (
-              <div className="border-[3px] border-black bg-[#FFE03D] px-3 py-2 text-xs font-bold">
-                {activeProviderMeta.label} needs an API key on the server. Add it in Vercel → Settings → Environment Variables and Redeploy (or locally in .env).
+              <div className="flex flex-col gap-2 border-[3px] border-black bg-[#FFE03D] p-3 text-xs font-bold">
+                <span>
+                  {activeProviderMeta.label} has no server key yet. Paste your API key below for this browser session (or add it in Vercel → Settings → Environment Variables):
+                </span>
+                <input
+                  type="password"
+                  aria-label="Session API key"
+                  value={runApiKey}
+                  onChange={(e) => {
+                    setRunApiKey(e.target.value);
+                    setSessionApiKey(runProvider, e.target.value);
+                  }}
+                  placeholder={`Paste ${activeProviderMeta.id.toUpperCase()} API key...`}
+                  className="font-mono-code border-[3px] border-black bg-[#FAF3E3] px-3 py-1.5 text-xs font-normal"
+                />
               </div>
             )}
 

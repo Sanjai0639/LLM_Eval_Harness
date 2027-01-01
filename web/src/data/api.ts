@@ -31,6 +31,31 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+const SESSION_KEYS_STORAGE = "litmus_session_api_keys_v1";
+
+export function getSessionApiKey(provider: string): string {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEYS_STORAGE);
+    if (!raw) return "";
+    const map = JSON.parse(raw) as Record<string, string>;
+    return map[provider] ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSessionApiKey(provider: string, key: string): void {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEYS_STORAGE);
+    const map: Record<string, string> = raw ? JSON.parse(raw) : {};
+    if (key.trim()) map[provider] = key.trim();
+    else delete map[provider];
+    sessionStorage.setItem(SESSION_KEYS_STORAGE, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
 export async function loadProviders(): Promise<ProviderInfo[]> {
   const data = await fetchJson<{ providers: ProviderInfo[] }>("/api/providers");
   return data.providers;
@@ -51,6 +76,7 @@ export async function submitLiveEvaluate(
     model_answer?: string;
     provider: string;
     model?: string;
+    api_key?: string;
   },
   signal?: AbortSignal
 ): Promise<LiveCheckRecord> {
@@ -105,6 +131,7 @@ export function runSuiteStream(
     suite: "all" | "accuracy" | "hallucination" | "safety";
     provider: string;
     model?: string;
+    api_key?: string;
     repeats: number;
   },
   onEvent: (event: RunProgressEvent) => void,
