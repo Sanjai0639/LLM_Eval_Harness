@@ -52,6 +52,21 @@ def test_build_client_supports_openai() -> None:
     assert isinstance(client, OpenAICompatClient)
 
 
+def test_judge_falls_back_to_openai_when_only_openai_key_set(monkeypatch) -> None:
+    from evalh.config import resolve_judge_provider
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-openai")
+    cfg = AppConfig()
+    cfg.target.provider = "openai"
+    cfg.target.model = "gpt-4o-mini"
+    jp, jm, bias = resolve_judge_provider(cfg)
+    assert jp == "openai"
+    assert jm == "gpt-4o-mini"
+    assert bias is True
+
+
 async def test_run_live_check_ask_and_verify_modes(tmp_path: Path) -> None:
     cfg = AppConfig()
     storage = Storage(tmp_path / "evalh.db")

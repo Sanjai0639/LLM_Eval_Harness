@@ -69,19 +69,28 @@ def load_config(path: str | Path = "config.yaml") -> AppConfig:
 def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
     """Return (provider, model, self_grading_bias) for the judge.
 
-    Falls back to fallback_provider when Claude is configured without ANTHROPIC_API_KEY.
+    Falls back to Gemini (or OpenAI/Ollama if only OpenAI is configured) when
+    Claude is configured without ANTHROPIC_API_KEY.
     """
     provider = cfg.judge.provider.lower()
     model = cfg.judge.model
     if provider == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
         fb_provider = cfg.judge.fallback_provider.lower()
         fb_model = cfg.judge.fallback_model
-        same_as_target = (
-            fb_provider == cfg.target.provider.lower()
-            and fb_model == cfg.target.model
-        )
-        # Fallback to Gemini/target judge always triggers a self-grading bias warning when same family/model
-        bias = same_as_target or fb_provider == cfg.target.provider.lower()
+
+        if (
+            fb_provider == "gemini"
+            and not os.environ.get("GEMINI_API_KEY")
+            and (os.environ.get("OPENAI_API_KEY") or os.environ.get("OPENAI_BASE_URL"))
+        ):
+            fb_provider = "openai"
+            fb_model = (
+                cfg.target.model
+                if cfg.target.provider.lower() == "openai"
+                else "gpt-4o-mini"
+            )
+
+        bias = fb_provider == cfg.target.provider.lower()
         return fb_provider, fb_model, bias
 
     same_as_target = (
