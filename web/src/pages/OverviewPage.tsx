@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion, useScroll } from "motion/react";
 import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
-import { loadRunDetail, runSuiteStream } from "../data/api";
-import type { RunDetailResponse } from "../types";
+import { loadProviders, loadRunDetail, runSuiteStream } from "../data/api";
+import type { ProviderInfo, RunDetailResponse } from "../types";
 
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
 
@@ -31,7 +31,8 @@ export default function OverviewPage({
 
   // Live streaming run launcher state
   const [runSuite, setRunSuite] = useState<"all" | "accuracy" | "hallucination" | "safety">("all");
-  const [runProvider, setRunProvider] = useState("fake");
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [runProvider, setRunProvider] = useState("gemini");
   const [liveProgress, setLiveProgress] = useState<{
     active: boolean;
     completed: number;
@@ -72,6 +73,19 @@ export default function OverviewPage({
   useEffect(() => {
     void fetchDetail();
   }, [activeRunId]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const provs = await loadProviders();
+        setProviders(provs);
+        const readyProv = provs.find((p) => p.ready);
+        if (readyProv) setRunProvider(readyProv.id);
+      } catch {
+        // fallback to default gemini option
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -202,10 +216,19 @@ export default function OverviewPage({
                 onChange={(e) => setRunProvider(e.target.value)}
                 className="border-[3px] border-black bg-white px-2.5 py-2 text-xs font-bold uppercase"
               >
-                <option value="fake">Fake (Offline)</option>
-                <option value="gemini">Gemini</option>
-                <option value="claude">Claude</option>
-                <option value="openai">OpenAI / Local</option>
+                {providers.length > 0 ? (
+                  providers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.id.toUpperCase()} {p.ready ? "(READY)" : "(NEEDS KEY)"}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="gemini">Gemini</option>
+                    <option value="openai">OpenAI / ChatGPT</option>
+                    <option value="claude">Claude</option>
+                  </>
+                )}
               </select>
               <button
                 type="button"

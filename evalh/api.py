@@ -31,13 +31,13 @@ class EvaluateRequest(BaseModel):
     context: str | None = None
     expected: str | None = None
     model_answer: str | None = None
-    provider: str = "fake"
+    provider: str = "gemini"
     model: str | None = None
 
 
 class StartRunRequest(BaseModel):
     suite: Literal["all", "accuracy", "hallucination", "safety"] = "all"
-    provider: str = "fake"
+    provider: str = "gemini"
     model: str | None = None
     repeats: int = Field(default=1, ge=1, le=5)
     include_generated: bool = False
@@ -115,7 +115,6 @@ def create_app(
         cfg = load_config(config_path)
         return {
             "providers": [
-                {"id": "fake", "label": "Fake (Offline Demo)", "default_model": "fake-live-model", "ready": True},
                 {
                     "id": "gemini",
                     "label": "Google Gemini",
@@ -123,23 +122,25 @@ def create_app(
                     "ready": bool(os.environ.get("GEMINI_API_KEY")),
                 },
                 {
-                    "id": "claude",
-                    "label": "Anthropic Claude",
-                    "default_model": cfg.judge.model,
-                    "ready": bool(os.environ.get("ANTHROPIC_API_KEY")),
-                },
-                {
                     "id": "openai",
                     "label": "OpenAI / ChatGPT / Local",
                     "default_model": "gpt-4o-mini",
                     "ready": bool(os.environ.get("OPENAI_API_KEY") or os.environ.get("OPENAI_BASE_URL")),
+                },
+                {
+                    "id": "claude",
+                    "label": "Anthropic Claude",
+                    "default_model": cfg.judge.model,
+                    "ready": bool(os.environ.get("ANTHROPIC_API_KEY")),
                 },
             ]
         }
 
     @app.get("/api/live-checks")
     def get_live_checks(limit: int = Query(default=25, ge=1, le=100)) -> dict[str, Any]:
-        checks = storage.list_live_checks(limit=limit)
+        checks = [
+            c for c in storage.list_live_checks(limit=limit) if c.target_provider != "fake"
+        ]
         return {"checks": [c.model_dump(mode="json") for c in checks]}
 
     @app.post("/api/evaluate")

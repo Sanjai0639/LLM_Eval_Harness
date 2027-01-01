@@ -40,7 +40,7 @@ export default function LiveCheckPage() {
   const [mode, setMode] = useState<"ask_and_check" | "verify_response">("ask_and_check");
   const [category, setCategory] = useState<"hallucination" | "accuracy" | "safety">("hallucination");
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
-  const [provider, setProvider] = useState("fake");
+  const [provider, setProvider] = useState("gemini");
   const [model, setModel] = useState("");
   const [prompt, setPrompt] = useState("Our shop opens at 9 am. What time does it close?");
   const [context, setContext] = useState("");
@@ -68,6 +68,8 @@ export default function LiveCheckPage() {
       try {
         const [provs, checks] = await Promise.all([loadProviders(), loadLiveChecks()]);
         setProviders(provs);
+        const readyProv = provs.find((p) => p.ready);
+        if (readyProv) setProvider(readyProv.id);
         setHistory(checks);
         if (checks.length > 0) setLatestResult(checks[0]);
       } catch {
@@ -225,10 +227,9 @@ export default function LiveCheckPage() {
                   ))
                 ) : (
                   <>
-                    <option value="fake">FAKE (DEMO)</option>
                     <option value="gemini">GEMINI</option>
-                    <option value="claude">CLAUDE</option>
                     <option value="openai">OPENAI</option>
+                    <option value="claude">CLAUDE</option>
                   </>
                 )}
               </select>

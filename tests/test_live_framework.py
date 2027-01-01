@@ -141,8 +141,9 @@ def test_api_live_evaluate_and_sse_streaming_run(tmp_path: Path) -> None:
     client = TestClient(create_app(db_path=tmp_path / "evalh.db", config_path=cfg_path))
 
     providers = client.get("/api/providers").json()["providers"]
+    assert all(p["id"] != "fake" for p in providers)
     assert any(p["id"] == "openai" for p in providers)
-    assert any(p["id"] == "fake" and p["ready"] is True for p in providers)
+    assert any(p["id"] == "gemini" for p in providers)
 
     eval_resp = client.post(
         "/api/evaluate",
@@ -156,8 +157,9 @@ def test_api_live_evaluate_and_sse_streaming_run(tmp_path: Path) -> None:
     assert eval_resp.status_code == 200
     assert eval_resp.json()["check"]["status"] == "pass"
 
+    # Fake checks are filtered from /api/live-checks UI history
     checks = client.get("/api/live-checks").json()["checks"]
-    assert len(checks) == 1
+    assert checks == []
 
     start_resp = client.post(
         "/api/runs/start",
