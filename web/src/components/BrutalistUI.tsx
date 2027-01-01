@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AlertTriangle, Check, Copy, RefreshCw, X } from "lucide-react";
-import type { ResultStatus, RunSummary } from "../types";
+import type { ResultStatus } from "../types";
 
 export function StatusBadge({ status }: { status: ResultStatus }) {
   if (status === "pass") {
     return (
-      <span className="inline-flex items-center gap-1.5 border-[3px] border-black bg-white px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-black">
+      <span className="inline-flex items-center gap-1.5 border-[3px] border-black bg-[#7BF1A8] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-black">
         <Check size={14} strokeWidth={3} aria-hidden="true" />
         PASS
       </span>
@@ -21,7 +21,7 @@ export function StatusBadge({ status }: { status: ResultStatus }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 border-[3px] border-black bg-black px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+    <span className="inline-flex items-center gap-1.5 border-[3px] border-black bg-[#FF7B7B] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-black">
       <AlertTriangle size={14} strokeWidth={3} aria-hidden="true" />
       ERROR
     </span>
@@ -77,14 +77,10 @@ export function CopyCommandBox({
 }
 
 export function HeaderBar({
-  runs,
   activeRunId,
-  onSelectRun,
   isSample,
 }: {
-  runs: RunSummary[];
   activeRunId: string;
-  onSelectRun: (runId: string) => void;
   isSample?: boolean;
 }) {
   const location = useLocation();
@@ -93,15 +89,16 @@ export function HeaderBar({
 
   return (
     <header className="border-b-[3px] border-black bg-white">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+      <div className="h-2 w-full border-b-[3px] border-black bg-[#FFE03D]" />
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-6 py-3.5">
         <div className="flex items-center gap-4">
           <Link
             to="/"
-            className="text-2xl font-bold tracking-tight text-black no-underline hover:underline decoration-[3px]"
+            className="border-[3px] border-black bg-[#7BF1A8] px-3 py-0.5 text-2xl font-bold tracking-tight text-black no-underline hover:bg-[#FFE03D]"
           >
             evalh
           </Link>
-          <span className="border-l-[3px] border-black pl-4 text-xs font-bold uppercase tracking-wider">
+          <span className="text-xs font-bold uppercase tracking-wider">
             LIVE EVALUATION CONSOLE
           </span>
           {isSample && (
@@ -114,47 +111,34 @@ export function HeaderBar({
         <nav className="flex flex-wrap items-center gap-3" aria-label="Primary">
           <Link
             to="/"
-            className={`border-[3px] border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
+            className={`border-[3px] border-black px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
               !isRunDetail && !isLiveCheck
-                ? "bg-[#FFE03D] text-black"
-                : "bg-white text-black hover:bg-[#F4F4F0]"
+                ? "bg-[#FFE03D] text-black brutal-shadow"
+                : "bg-white text-black hover:bg-[#72EFDD]"
             }`}
           >
             Overview
           </Link>
           <Link
             to="/live"
-            className={`border-[3px] border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
-              isLiveCheck ? "bg-[#FFE03D] text-black" : "bg-white text-black hover:bg-[#F4F4F0]"
+            className={`border-[3px] border-black px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
+              isLiveCheck
+                ? "bg-[#72EFDD] text-black brutal-shadow"
+                : "bg-white text-black hover:bg-[#72EFDD]"
             }`}
           >
             Live Check
           </Link>
           <Link
             to={`/runs/${encodeURIComponent(activeRunId)}`}
-            className={`border-[3px] border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
-              isRunDetail ? "bg-[#FFE03D] text-black" : "bg-white text-black hover:bg-[#F4F4F0]"
+            className={`border-[3px] border-black px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider no-underline ${
+              isRunDetail
+                ? "bg-[#C8B6FF] text-black brutal-shadow"
+                : "bg-white text-black hover:bg-[#C8B6FF]"
             }`}
           >
             Run Detail
           </Link>
-
-          {runs.length > 0 && (
-            <label className="flex items-center gap-2 text-xs font-bold uppercase">
-              <span className="sr-only">Select evaluation run</span>
-              <select
-                value={activeRunId}
-                onChange={(e) => onSelectRun(e.target.value)}
-                className="font-mono-code border-[3px] border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black"
-              >
-                {runs.map((r) => (
-                  <option key={r.run_id} value={r.run_id}>
-                    {r.run_id} · {r.target_model} ({r.overall_score ?? "N/A"}%)
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
         </nav>
       </div>
     </header>

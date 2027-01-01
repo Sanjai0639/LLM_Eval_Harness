@@ -92,25 +92,27 @@ export default function FailureViewPage() {
       {/* 12-col layout: Answer spans 7 columns, Judge's reason spans 5 columns */}
       <section className="mt-8 grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-7">
-          <div className="border-[3px] border-black bg-white p-6">
-            <h2 className="type-21 m-0 border-b-[3px] border-black pb-2 font-bold uppercase">
-              Prompt
-            </h2>
-            <pre className="font-mono-code mt-4 mb-0 whitespace-pre-wrap break-words text-sm leading-relaxed">
-              {item.prompt}
-            </pre>
-            {item.context && (
-              <div className="mt-4 border-t-[3px] border-black pt-4">
-                <div className="type-12 font-bold uppercase">Context</div>
-                <pre className="font-mono-code mt-2 mb-0 whitespace-pre-wrap break-words bg-[#F4F4F0] p-3 text-xs">
-                  {item.context}
-                </pre>
-              </div>
-            )}
+          <div className="border-[3px] border-black bg-white">
+            <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3">
+              <h2 className="type-21 m-0 font-bold uppercase">Prompt</h2>
+            </div>
+            <div className="p-6">
+              <pre className="font-mono-code m-0 whitespace-pre-wrap break-words text-sm leading-relaxed">
+                {item.prompt}
+              </pre>
+              {item.context && (
+                <div className="mt-4 border-t-[3px] border-black pt-4">
+                  <div className="type-12 font-bold uppercase">Context</div>
+                  <pre className="font-mono-code mt-2 mb-0 whitespace-pre-wrap break-words border-2 border-black bg-[#FFFDF5] p-3 text-xs">
+                    {item.context}
+                  </pre>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="brutal-shadow border-[3px] border-black bg-white p-6">
-            <div className="flex items-center justify-between border-b-[3px] border-black pb-2">
+          <div className="brutal-shadow border-[3px] border-black bg-white">
+            <div className="flex items-center justify-between border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3">
               <h2 className="type-21 m-0 font-bold uppercase">Model Answer (Plain Text)</h2>
               <button
                 type="button"
@@ -130,16 +132,22 @@ export default function FailureViewPage() {
                 )}
               </button>
             </div>
-            <pre className="font-mono-code mt-4 mb-0 whitespace-pre-wrap break-words bg-[#F4F4F0] p-4 text-sm leading-relaxed">
-              {item.model_answer !== null ? item.model_answer : item.error_message ?? "(empty response)"}
-            </pre>
+            <div className="p-6">
+              <pre className="font-mono-code m-0 whitespace-pre-wrap break-words border-2 border-black bg-[#FFFDF5] p-4 text-sm leading-relaxed">
+                {item.model_answer !== null ? item.model_answer : item.error_message ?? "(empty response)"}
+              </pre>
+            </div>
           </div>
         </div>
 
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-5">
           <div
             className={`brutal-shadow border-[3px] border-black p-6 ${
-              item.status === "fail" ? "bg-[#FFE03D]" : "bg-white"
+              item.status === "fail"
+                ? "bg-[#FFE03D]"
+                : item.status === "error"
+                  ? "bg-[#FF7B7B]"
+                  : "bg-[#7BF1A8]"
             }`}
           >
             <h2 className="type-21 m-0 border-b-[3px] border-black pb-2 font-bold uppercase">
@@ -165,7 +173,7 @@ export default function FailureViewPage() {
               {item.repeats.map((rep) => (
                 <li
                   key={rep.repeat_index}
-                  className="flex items-center justify-between border-2 border-black px-3 py-2"
+                  className="flex items-center justify-between border-2 border-black bg-[#FFFDF5] px-3 py-2"
                 >
                   <span className="text-xs font-bold uppercase tabular-nums">
                     Repeat #{rep.repeat_index} · {rep.latency_ms.toFixed(0)} ms

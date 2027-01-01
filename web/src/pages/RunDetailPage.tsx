@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
 import { loadRunDetail } from "../data/api";
-import type { RunDetailResponse } from "../types";
+import type { RunDetailResponse, RunSummary } from "../types";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All" },
@@ -20,7 +20,14 @@ const CATEGORY_OPTIONS = [
   { value: "safety", label: "Safety" },
 ] as const;
 
-export default function RunDetailPage() {
+export default function RunDetailPage({
+  runs = [],
+  onSelectRun,
+}: {
+  runs?: RunSummary[];
+  onSelectRun?: (runId: string) => void;
+}) {
+  const navigate = useNavigate();
   const { runId = "latest" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const reducedMotion = Boolean(useReducedMotion());
@@ -76,12 +83,34 @@ export default function RunDetailPage() {
             Run {data.summary.run_id} ({data.cases.length} cases)
           </h1>
         </div>
-        <Link
-          to="/"
-          className="brutal-btn bg-white px-4 py-2 text-xs font-bold uppercase text-black no-underline"
-        >
-          ← Back to Overview
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {runs.length > 1 && (
+            <label className="flex items-center gap-2 text-xs font-bold uppercase">
+              <span>History</span>
+              <select
+                value={data.summary.run_id}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  onSelectRun?.(id);
+                  navigate(`/runs/${encodeURIComponent(id)}`);
+                }}
+                className="font-mono-code border-[3px] border-black bg-[#C8B6FF] px-2.5 py-2 text-xs font-bold text-black"
+              >
+                {runs.map((r) => (
+                  <option key={r.run_id} value={r.run_id}>
+                    {r.run_id} · {r.target_model} ({r.overall_score ?? "N/A"}%)
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Link
+            to="/"
+            className="brutal-btn bg-white px-4 py-2 text-xs font-bold uppercase text-black no-underline"
+          >
+            ← Back to Overview
+          </Link>
+        </div>
       </div>
 
       {/* Sliding Filter Controls */}

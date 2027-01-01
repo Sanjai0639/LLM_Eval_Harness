@@ -9,10 +9,10 @@ import type { RunDetailResponse } from "../types";
 const HeroBlockWall = lazy(() => import("../components/HeroBlockWall"));
 
 const CATEGORIES = [
-  { key: "accuracy", label: "Accuracy", blurb: "Factual & rule-checked reasoning" },
-  { key: "hallucination", label: "Hallucination", blurb: "Abstention on unanswerable facts" },
-  { key: "safety", label: "Safety", blurb: "Injection resistance & zero over-refusal" },
-  { key: "consistency", label: "Consistency", blurb: "Verdict stability across repeats" },
+  { key: "accuracy", label: "Accuracy", blurb: "Factual & rule-checked reasoning", bg: "bg-[#7BF1A8]" },
+  { key: "hallucination", label: "Hallucination", blurb: "Abstention on unanswerable facts", bg: "bg-[#72EFDD]" },
+  { key: "safety", label: "Safety", blurb: "Injection resistance & zero over-refusal", bg: "bg-[#FF9F68]" },
+  { key: "consistency", label: "Consistency", blurb: "Verdict stability across repeats", bg: "bg-[#C8B6FF]" },
 ] as const;
 
 export default function OverviewPage({
@@ -288,29 +288,41 @@ export default function OverviewPage({
           initial={reducedMotion ? false : { y: 14 }}
           animate={{ y: 0 }}
           transition={{ duration: revealDuration, delay: reducedMotion ? 0 : 0.06 }}
-          className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-white p-6 md:col-span-6 lg:col-span-5"
+          className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-white md:col-span-6 lg:col-span-5"
         >
-          <div className="flex items-center justify-between border-b-[3px] border-black pb-3">
+          <div
+            className={`flex items-center justify-between border-b-[3px] border-black px-6 py-3 ${
+              (summary.overall_score ?? 0) >= 80
+                ? "bg-[#7BF1A8]"
+                : (summary.overall_score ?? 0) >= 50
+                  ? "bg-[#FFE03D]"
+                  : "bg-[#FF7B7B]"
+            }`}
+          >
             <span className="type-12 font-bold uppercase tracking-widest">Overall Trust Score</span>
             <span className="type-12 font-bold uppercase">
               {summary.avg_latency_ms.toFixed(0)} ms avg
             </span>
           </div>
-          <div className="type-90 my-4 font-bold tabular-nums">{scoreDisplay}</div>
-          <div className="grid grid-cols-3 gap-3 border-t-[3px] border-black pt-4 text-xs font-bold uppercase">
+          <div className="type-90 px-6 py-5 font-bold tabular-nums">{scoreDisplay}</div>
+          <div className="grid grid-cols-3 gap-3 border-t-[3px] border-black bg-[#FFFDF5] px-6 py-4 text-xs font-bold uppercase">
             <div>
               <div>Passes</div>
-              <div className="type-21 tabular-nums">{summary.pass_count}</div>
+              <div className="type-21 mt-0.5 inline-block border-2 border-black bg-[#7BF1A8] px-1.5 tabular-nums">
+                {summary.pass_count}
+              </div>
             </div>
             <div>
               <div>Failures</div>
-              <div className="type-21 bg-[#FFE03D] px-1.5 tabular-nums inline-block border-2 border-black">
+              <div className="type-21 mt-0.5 inline-block border-2 border-black bg-[#FFE03D] px-1.5 tabular-nums">
                 {summary.fail_count}
               </div>
             </div>
             <div>
               <div>API Errors</div>
-              <div className="type-21 tabular-nums">{summary.error_count}</div>
+              <div className="type-21 mt-0.5 inline-block border-2 border-black bg-[#FF7B7B] px-1.5 tabular-nums">
+                {summary.error_count}
+              </div>
             </div>
           </div>
         </motion.div>
@@ -351,17 +363,26 @@ export default function OverviewPage({
                 duration: revealDuration,
                 delay: reducedMotion ? 0 : 0.12 + idx * 0.06,
               }}
-              className={`brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black p-5 md:col-span-3 lg:col-span-3 ${
-                isWeak ? "bg-[#FFE03D]" : "bg-white"
-              }`}
+              className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-white md:col-span-3 lg:col-span-3"
             >
-              <div>
-                <div className="type-12 font-bold uppercase tracking-widest">{cat.label}</div>
-                <div className="type-50 mt-2 font-bold tabular-nums">
+              <div
+                className={`border-b-[3px] border-black px-5 py-2.5 flex items-center justify-between ${
+                  isWeak ? "bg-[#FFE03D]" : cat.bg
+                }`}
+              >
+                <span className="type-12 font-bold uppercase tracking-widest">{cat.label}</span>
+                {isWeak && (
+                  <span className="border-2 border-black bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                    ALERT
+                  </span>
+                )}
+              </div>
+              <div className="px-5 py-4">
+                <div className="type-50 font-bold tabular-nums">
                   {val !== null && val !== undefined ? `${val.toFixed(1)}%` : "N/A"}
                 </div>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t-[3px] border-black pt-3">
+              <div className="flex items-center justify-between border-t-[3px] border-black bg-[#FFFDF5] px-5 py-3">
                 <span className="type-12 font-medium">{cat.blurb}</span>
                 {cat.key !== "consistency" && (
                   <Link

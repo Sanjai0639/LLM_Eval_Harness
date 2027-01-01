@@ -186,8 +186,14 @@ export default function LiveCheckPage() {
       <section className="mt-6 grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="col-span-4 flex flex-col gap-5 border-[3px] border-black bg-white p-6 md:col-span-6 lg:col-span-7"
+          className="brutal-shadow col-span-4 flex flex-col gap-5 border-[3px] border-black bg-white md:col-span-6 lg:col-span-7"
         >
+          <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3 text-xs font-bold uppercase tracking-widest">
+            {mode === "ask_and_check"
+              ? "Interactive Prompt Runner"
+              : "Paste & Verify External LLM Output"}
+          </div>
+          <div className="flex flex-col gap-5 px-6 pb-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
               <span>Check Category</span>
@@ -333,28 +339,42 @@ export default function LiveCheckPage() {
               <button
                 type="button"
                 onClick={() => abortRef.current?.abort()}
-                className="brutal-btn inline-flex items-center gap-1.5 bg-white px-4 py-3 text-xs font-bold uppercase text-black"
+                className="brutal-btn inline-flex items-center gap-1.5 bg-[#FF7B7B] px-4 py-3 text-xs font-bold uppercase text-black"
               >
                 <Square size={14} strokeWidth={3} aria-hidden="true" />
                 Cancel
               </button>
             )}
           </div>
+          </div>
         </form>
 
         {/* Live Verdict Card */}
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-5">
           {!latestResult ? (
-            <div className="brutal-shadow border-[3px] border-black bg-white p-6">
-              <h2 className="type-28 m-0 font-bold uppercase">Awaiting Check</h2>
-              <p className="type-16 mt-3 mb-0 max-w-[65ch]">
-                Submit a prompt on the left to test a model live, or switch to{" "}
-                <strong>Verify ChatGPT / External Answer</strong> to grade any response you already received.
-              </p>
+            <div className="brutal-shadow border-[3px] border-black bg-white">
+              <div className="border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3 text-xs font-bold uppercase tracking-widest">
+                Evaluation Verdict
+              </div>
+              <div className="p-6">
+                <h2 className="type-28 m-0 font-bold uppercase">Awaiting Check</h2>
+                <p className="type-16 mt-3 mb-0 max-w-[65ch]">
+                  Submit a prompt on the left to test a model live, or switch to{" "}
+                  <strong>Verify ChatGPT / External Answer</strong> to grade any response you already received.
+                </p>
+              </div>
             </div>
           ) : (
-            <div className="brutal-shadow border-[3px] border-black bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-black pb-3">
+            <div className="brutal-shadow border-[3px] border-black bg-white">
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-black px-6 py-3 ${
+                  latestResult.status === "pass"
+                    ? "bg-[#7BF1A8]"
+                    : latestResult.status === "fail"
+                      ? "bg-[#FFE03D]"
+                      : "bg-[#FF7B7B]"
+                }`}
+              >
                 <div>
                   <div className="type-12 font-bold uppercase">
                     {latestResult.target_provider}:{latestResult.target_model}
@@ -363,6 +383,7 @@ export default function LiveCheckPage() {
                 </div>
                 <StatusBadge status={latestResult.status} />
               </div>
+              <div className="p-6">
 
               {latestResult.self_grading_bias && (
                 <div className="mt-4 border-2 border-black bg-[#FFE03D] px-3 py-2 text-xs font-bold">
@@ -403,6 +424,7 @@ export default function LiveCheckPage() {
                   <div className="opacity-70">Judge</div>
                   <div className="truncate">{latestResult.judge_model}</div>
                 </div>
+              </div>
               </div>
             </div>
           )}

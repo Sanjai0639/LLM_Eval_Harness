@@ -131,7 +131,7 @@ function StaticSvgFallback({
           const x = 12 + col * (size + gap) + offset;
           const y = 12 + row * (size + gap) + offset;
           const fill =
-            b.status === "fail" ? "#FFE03D" : b.status === "error" ? "#000000" : "#FFFFFF";
+            b.status === "fail" ? "#FFE03D" : b.status === "error" ? "#FF7B7B" : "#7BF1A8";
           return (
             <g
               key={`${b.case_id}-${idx}`}
@@ -149,7 +149,7 @@ function StaticSvgFallback({
                 width={size}
                 height={size}
                 fill={fill}
-                stroke={b.status === "error" ? "#FFFFFF" : "#000000"}
+                stroke="#000000"
                 strokeWidth={2.5}
               />
             </g>
@@ -237,20 +237,16 @@ export default function HeroBlockWall({
     const boxGeo = new THREE.BoxGeometry(0.68, 0.68, 0.42);
     const edgesGeo = new THREE.EdgesGeometry(boxGeo);
     const blackLine = new THREE.LineBasicMaterial({ color: 0x000000 });
-    const whiteLine = new THREE.LineBasicMaterial({ color: 0xffffff });
 
-    const passMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const passMat = new THREE.MeshBasicMaterial({ color: 0x7bf1a8 });
     const failMat = new THREE.MeshBasicMaterial({ color: 0xffe03d });
-    const errorMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const errorMat = new THREE.MeshBasicMaterial({ color: 0xff7b7b });
 
     positioned.forEach((item) => {
       const mat =
         item.status === "fail" ? failMat : item.status === "error" ? errorMat : passMat;
       const mesh = new THREE.Mesh(boxGeo, mat);
-      const outline = new THREE.LineSegments(
-        edgesGeo,
-        item.status === "error" ? whiteLine : blackLine
-      );
+      const outline = new THREE.LineSegments(edgesGeo, blackLine);
       mesh.add(outline);
       mesh.position.set(...item.wallPos);
       mesh.userData = { caseId: item.case_id, status: item.status, clickable: item.clickable };
@@ -364,7 +360,6 @@ export default function HeroBlockWall({
       failMat.dispose();
       errorMat.dispose();
       blackLine.dispose();
-      whiteLine.dispose();
       renderer.dispose();
     };
   }, [positioned, webglOk, reducedMotion]);
@@ -375,19 +370,19 @@ export default function HeroBlockWall({
 
   return (
     <div className="relative border-[3px] border-black bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black px-4 py-2 text-xs font-bold uppercase">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#72EFDD] px-4 py-2 text-xs font-bold uppercase">
         <span>
           Block Wall · {blocks.length} Test Cases (Scroll to split into 4 category stacks)
         </span>
         <span className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block h-3 w-3 border-2 border-black bg-white" /> Pass
+            <span className="inline-block h-3 w-3 border-2 border-black bg-[#7BF1A8]" /> Pass
           </span>
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-3 w-3 border-2 border-black bg-[#FFE03D]" /> Fail (click)
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="inline-block h-3 w-3 border-2 border-black bg-black" /> Error
+            <span className="inline-block h-3 w-3 border-2 border-black bg-[#FF7B7B]" /> Error
           </span>
         </span>
       </div>
