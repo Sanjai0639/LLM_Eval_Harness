@@ -56,6 +56,21 @@ export function setSessionApiKey(provider: string, key: string): void {
   }
 }
 
+export function formatProviderOptionLabel(
+  provider: ProviderInfo,
+  activeProvider?: string,
+  activeKey?: string
+): string {
+  if (provider.ready) return `${provider.label} (READY)`;
+  const sessionKey =
+    activeProvider === provider.id && activeKey !== undefined
+      ? activeKey
+      : getSessionApiKey(provider.id);
+  return sessionKey.trim()
+    ? `${provider.label} (SESSION KEY)`
+    : `${provider.label} (NEEDS KEY)`;
+}
+
 export async function loadProviders(): Promise<ProviderInfo[]> {
   const data = await fetchJson<{ providers: ProviderInfo[] }>("/api/providers");
   return data.providers;

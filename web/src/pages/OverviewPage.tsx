@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight, Play } from "lucide-react";
 import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
 import {
   cacheRunDetail,
+  formatProviderOptionLabel,
   getSessionApiKey,
   loadProviders,
   loadRunDetail,
@@ -253,7 +254,7 @@ export default function OverviewPage({
                 {providers.length > 0 ? (
                   providers.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.label} {p.ready ? "(READY)" : "(NEEDS KEY)"}
+                      {formatProviderOptionLabel(p, runProvider, runApiKey)}
                     </option>
                   ))
                 ) : (
@@ -300,10 +301,30 @@ export default function OverviewPage({
             </div>
 
             {activeProviderMeta && !activeProviderMeta.ready && (
-              <div className="flex flex-col gap-2 border-[3px] border-black bg-[#FFE03D] p-3 text-xs font-bold">
-                <span>
-                  {activeProviderMeta.label} has no server key yet. Paste your API key below for this browser session (or add it in Vercel → Settings → Environment Variables):
-                </span>
+              <div
+                className={`flex flex-col gap-2 border-[3px] border-black p-3 text-xs font-bold ${
+                  runApiKey.trim() ? "bg-[#7BF1A8]" : "bg-[#FFE03D]"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {runApiKey.trim()
+                      ? `${activeProviderMeta.label} session key active in this browser.`
+                      : `${activeProviderMeta.label} has no server key yet. Paste your API key below for this browser session (or set Vercel → Settings → Environment Variables → Production, then Redeploy):`}
+                  </span>
+                  {runApiKey.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRunApiKey("");
+                        setSessionApiKey(runProvider, "");
+                      }}
+                      className="border-2 border-black bg-[#FAF3E3] px-2 py-0.5 text-xs font-bold uppercase cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
                 <input
                   type="password"
                   aria-label="Session API key"

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, Play, ShieldCheck, Square } from "lucide-react";
 import { StatusBadge } from "../components/BrutalistUI";
 import {
+  formatProviderOptionLabel,
   getSessionApiKey,
   loadLiveChecks,
   loadProviders,
@@ -244,7 +245,7 @@ export default function LiveCheckPage() {
                 {providers.length > 0 ? (
                   providers.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.label} {p.ready ? "(READY)" : "(NEEDS KEY)"}
+                      {formatProviderOptionLabel(p, provider, apiKey)}
                     </option>
                   ))
                 ) : (
@@ -310,10 +311,34 @@ export default function LiveCheckPage() {
           </div>
 
           {selectedProviderMeta && !selectedProviderMeta.ready && (
-            <div className="flex flex-col gap-2 border-[3px] border-black bg-[#FFE03D] p-3 text-xs font-bold">
-              <div className="flex items-center gap-2 uppercase">
-                <AlertTriangle size={16} strokeWidth={3} aria-hidden="true" />
-                {selectedProviderMeta.label} has no server key — paste your key below for this session:
+            <div
+              className={`flex flex-col gap-2 border-[3px] border-black p-3 text-xs font-bold ${
+                apiKey.trim() ? "bg-[#7BF1A8]" : "bg-[#FFE03D]"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 uppercase">
+                <div className="flex items-center gap-2">
+                  {apiKey.trim() ? (
+                    <ShieldCheck size={16} strokeWidth={3} aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle size={16} strokeWidth={3} aria-hidden="true" />
+                  )}
+                  {apiKey.trim()
+                    ? `${selectedProviderMeta.label} session key active in this browser`
+                    : `${selectedProviderMeta.label} has no server key — paste your key below for this session:`}
+                </div>
+                {apiKey.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApiKey("");
+                      setSessionApiKey(provider, "");
+                    }}
+                    className="border-2 border-black bg-[#FAF3E3] px-2 py-0.5 text-xs font-bold uppercase cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
               <input
                 type="password"
