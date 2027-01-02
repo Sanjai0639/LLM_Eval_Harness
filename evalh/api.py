@@ -158,12 +158,13 @@ def create_app(
                 {
                     "id": "openrouter",
                     "label": "OpenRouter (Multi-Model)",
-                    "default_model": "meta-llama/llama-3.3-70b-instruct:free",
+                    "default_model": "openrouter/free",
                     "models": [
-                        "meta-llama/llama-3.3-70b-instruct:free",
-                        "deepseek/deepseek-chat-v3-0324:free",
-                        "qwen/qwen-2.5-72b-instruct",
-                        "mistralai/mistral-large",
+                        "openrouter/free",
+                        "z-ai/glm-5.3:free",
+                        "nvidia/nemotron-3.5-lightning:free",
+                        "nvidia/nemotron-3-ultra-550b-a55b:free",
+                        "google/gemma-4-31b-it:free",
                     ],
                     "ready": bool(os.environ.get("OPENROUTER_API_KEY")),
                 },

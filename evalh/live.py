@@ -49,7 +49,7 @@ def resolve_clients_for_live(
         "claude": cfg.judge.model,
         "openai": "gpt-4o-mini",
         "groq": "qwen/qwen3.8-27b",
-        "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
+        "openrouter": "openrouter/free",
         "deepseek": "deepseek-chat",
         "ollama": "llama3.2",
         "fake": "fake-live-model",
