@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import time
 from typing import Any
 
@@ -10,6 +9,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from evalh.config import get_gemini_api_key
 from evalh.providers.base import LLMClient, ProviderError, RateLimitError
 from evalh.schemas import LLMResponse
 
@@ -26,11 +26,7 @@ class GeminiClient(LLMClient):
     ) -> None:
         self.provider_name = "gemini"
         self.model_name = model
-        resolved_key = (
-            api_key
-            or os.environ.get("GEMINI_API_KEY")
-            or os.environ.get("GOOGLE_API_KEY")
-        )
+        resolved_key = api_key or get_gemini_api_key()
         if client is not None:
             self._client = client
         else:

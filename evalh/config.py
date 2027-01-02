@@ -88,6 +88,15 @@ def load_config(path: str | Path = "config.yaml") -> AppConfig:
     return cfg
 
 
+def get_gemini_api_key() -> str | None:
+    """Return configured Gemini API key from standard or user-named env vars."""
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "Gemini_API"):
+        val = os.environ.get(name)
+        if val and val.strip():
+            return val.strip()
+    return None
+
+
 def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
     """Return (provider, model, self_grading_bias) for the judge.
 
@@ -102,7 +111,7 @@ def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
 
         if (
             fb_provider == "gemini"
-            and not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+            and not get_gemini_api_key()
         ):
             for cand_prov, env_vars, default_mod in (
                 ("openai", ("OPENAI_API_KEY", "OPENAI_BASE_URL"), "gpt-4o-mini"),

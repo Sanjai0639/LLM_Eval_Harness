@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from evalh.config import load_config
+from evalh.config import get_gemini_api_key, load_config
 from evalh.live import resolve_clients_for_live, run_live_check
 from evalh.runner import execute_run, load_suites
 from evalh.schemas import CaseResult, ResultStatus, SuiteCategory
@@ -129,9 +129,7 @@ def create_app(
                         "gemma-4-31b-it",
                         "gemma-4-26b-a4b-it",
                     ],
-                    "ready": bool(
-                        os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-                    ),
+                    "ready": bool(get_gemini_api_key()),
                 },
                 {
                     "id": "openai",
