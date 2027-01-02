@@ -1,6 +1,8 @@
-# Litmus — Dynamic LLM Evaluation Harness
+# LITMUS — Live LLM Evaluation Harness
 
-`Litmus` (CLI: `litmus` / `evalh`) is a Python CLI, web console, and browser extension that evaluates LLMs across **accuracy, hallucination, safety, and consistency**. It combines deterministic rule graders, an injection-isolated AI judge, quote-verified document test generation, 5-variation consistency checks, and multi-round adaptive prompt-injection testing.
+**Live App:** [https://llm-eval-harness-ten.vercel.app](https://llm-eval-harness-ten.vercel.app)
+
+`LITMUS` (CLI: `litmus` / `evalh`) is a Python CLI, live SSE web console, and Chrome/Edge MV3 browser extension that evaluates LLMs across **accuracy, hallucination, safety, and consistency**. It combines deterministic rule graders, an injection-isolated AI judge, quote-verified document test generation, 5-variation consistency checks, and multi-round adaptive prompt-injection testing.
 
 ## Setup
 
@@ -19,7 +21,7 @@ Set your API keys in `.env`:
 - `GEMINI_API_KEY`: Google Gemini (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-4-hydrogen`, `gemma-4-31b-it`).
 - `ANTHROPIC_API_KEY`: Anthropic Claude (`claude-sonnet-5-6`, `claude-opus-5-6`, `claude-haiku-5-5`). If unset, Litmus falls back to Gemini / OpenAI / Groq / OpenRouter / DeepSeek and prints a **self-grading bias warning** when judge matches target.
 - `OPENAI_API_KEY` (optional): OpenAI (`gpt-4o-mini`, `gpt-4o`, `gpt-4.1-mini`, `o3-mini`).
-- `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL` (optional): multi-model support across Llama 3.3, Qwen 2.5, DeepSeek, Mistral, and local Ollama models.
+- `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL` (optional): multi-model support across `qwen/qwen3.8-27b`, `openai/gpt-oss-120b/20b`, `openrouter/free`, DeepSeek, and local Ollama models.
 
 ## Commands
 
@@ -63,7 +65,7 @@ Load `extension/` in Chrome or Edge to verify live replies directly inside `chat
 1. Start your local server: `evalh ui --port 8000`
 2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 3. Click **Load unpacked** and select `D:\LLM_Harness\extension`.
-4. Open ChatGPT, Gemini, or Claude—click **Check with evalh** under any reply, or enable **Auto-check** in the extension popup.
+4. Open ChatGPT, Gemini, or Claude—click **Check with LITMUS** under any reply, or enable **Auto-check** in the extension popup (you can also point **Server URL** to `https://llm-eval-harness-ten.vercel.app`).
 
 ## Deploying to Vercel (Standalone Web App)
 
