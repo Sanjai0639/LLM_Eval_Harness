@@ -223,43 +223,67 @@ export function runSuiteStream(
 }
 
 const SESSION_RUNS_KEY = "litmus_session_runs_v1";
+const MAX_CACHED_RUNS = 12;
+
+function readCachedRunsMap(): Record<string, RunDetailResponse> {
+  try {
+    const raw =
+      localStorage.getItem(SESSION_RUNS_KEY) ?? sessionStorage.getItem(SESSION_RUNS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, RunDetailResponse>;
+  } catch {
+    return {};
+  }
+}
+
+function filterCachedRun(
+  detail: RunDetailResponse,
+  filters?: { status?: string; category?: string; source?: string }
+): RunDetailResponse {
+  let cases = detail.cases;
+  if (filters?.status) cases = cases.filter((c) => c.status === filters.status);
+  if (filters?.category) cases = cases.filter((c) => c.category === filters.category);
+  if (filters?.source) cases = cases.filter((c) => c.source === filters.source);
+  return { ...detail, cases, isSample: false };
+}
 
 export function cacheRunDetail(detail: RunDetailResponse): void {
   try {
-    const raw = sessionStorage.getItem(SESSION_RUNS_KEY);
-    const map: Record<string, RunDetailResponse> = raw ? JSON.parse(raw) : {};
+    const map = readCachedRunsMap();
     map[detail.summary.run_id] = detail;
-    sessionStorage.setItem(SESSION_RUNS_KEY, JSON.stringify(map));
+    const entries = Object.entries(map);
+    const trimmed =
+      entries.length > MAX_CACHED_RUNS
+        ? Object.fromEntries(entries.slice(entries.length - MAX_CACHED_RUNS))
+        : map;
+    const serialized = JSON.stringify(trimmed);
+    localStorage.setItem(SESSION_RUNS_KEY, serialized);
+    sessionStorage.setItem(SESSION_RUNS_KEY, serialized);
   } catch {
     // ignore storage quota issues
   }
 }
 
 export function getCachedRunDetail(runId: string): RunDetailResponse | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_RUNS_KEY);
-    if (!raw) return null;
-    const map = JSON.parse(raw) as Record<string, RunDetailResponse>;
-    if (runId === "latest") {
-      const vals = Object.values(map);
-      return vals.length > 0 ? vals[vals.length - 1] : null;
-    }
-    return map[runId] ?? null;
-  } catch {
-    return null;
+  const map = readCachedRunsMap();
+  if (runId === "latest") {
+    const vals = Object.values(map);
+    return vals.length > 0 ? vals[vals.length - 1] : null;
   }
+  return map[runId] ?? null;
 }
 
 export async function loadRuns(): Promise<{ runs: RunSummary[]; isSample: boolean }> {
   const data = await fetchJson<{ runs: RunSummary[] }>("/api/runs");
-  const cached = getCachedRunDetail("latest");
-  if (data.runs.length === 0) {
-    if (cached) {
-      return { runs: [cached.summary], isSample: false };
-    }
+  const cachedRuns = Object.values(readCachedRunsMap())
+    .map((d) => d.summary)
+    .reverse();
+  const seen = new Set(data.runs.map((r) => r.run_id));
+  const merged = [...data.runs, ...cachedRuns.filter((r) => !seen.has(r.run_id))];
+  if (merged.length === 0) {
     return { runs: [SAMPLE_SUMMARY], isSample: true };
   }
-  return { runs: data.runs, isSample: false };
+  return { runs: merged, isSample: false };
 }
 
 export async function loadRunDetail(
@@ -269,12 +293,10 @@ export async function loadRunDetail(
   const cachedMatch = getCachedRunDetail(runId);
   const health = await fetchJson<{ status: string; has_runs: boolean }>("/api/health");
   if (!health.has_runs) {
-    const sourceDetail = cachedMatch ?? SAMPLE_RUN_DETAIL;
-    let cases = sourceDetail.cases;
-    if (filters?.status) cases = cases.filter((c) => c.status === filters.status);
-    if (filters?.category) cases = cases.filter((c) => c.category === filters.category);
-    if (filters?.source) cases = cases.filter((c) => c.source === filters.source);
-    return { ...sourceDetail, cases, isSample: !cachedMatch };
+    if (cachedMatch) {
+      return filterCachedRun(cachedMatch, filters);
+    }
+    return { ...filterCachedRun(SAMPLE_RUN_DETAIL, filters), isSample: true };
   }
 
   const params = new URLSearchParams();
@@ -289,11 +311,7 @@ export async function loadRunDetail(
     return { ...detail, isSample: false };
   } catch (err) {
     if (cachedMatch && err instanceof ApiFetchError && err.status === 404) {
-      let cases = cachedMatch.cases;
-      if (filters?.status) cases = cases.filter((c) => c.status === filters.status);
-      if (filters?.category) cases = cases.filter((c) => c.category === filters.category);
-      if (filters?.source) cases = cases.filter((c) => c.source === filters.source);
-      return { ...cachedMatch, cases, isSample: false };
+      return filterCachedRun(cachedMatch, filters);
     }
     throw err;
   }
