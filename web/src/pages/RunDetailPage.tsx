@@ -184,7 +184,7 @@ export default function RunDetailPage({
           </button>
         </div>
       ) : (
-        <div className="mt-6 overflow-x-auto border-[3px] border-black bg-[#FAF3E3]">
+        <div className="brutal-card mt-6 overflow-x-auto bg-[#FAF3E3]">
           <table className="w-full border-collapse">
             <thead>
               <tr className="bg-black text-left text-xs font-bold uppercase text-white">

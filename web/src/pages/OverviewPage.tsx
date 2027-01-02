@@ -503,8 +503,9 @@ export default function OverviewPage({
           initial={reducedMotion ? false : { y: 14 }}
           animate={{ y: 0 }}
           transition={{ duration: revealDuration, delay: reducedMotion ? 0 : 0.06 }}
-          className="brutal-card col-span-4 flex flex-col justify-between bg-[#FAF3E3] md:col-span-6 lg:col-span-5"
+          className="col-span-4 md:col-span-6 lg:col-span-5"
         >
+          <div className="brutal-card flex h-full flex-col justify-between bg-[#FAF3E3]">
           <div
             className={`flex items-center justify-between border-b-[3px] border-black px-6 py-3 ${
               (summary.overall_score ?? 0) >= 80
@@ -590,6 +591,7 @@ export default function OverviewPage({
               </div>
             </div>
           </div>
+          </div>
         </motion.div>
       </section>
 
@@ -628,8 +630,9 @@ export default function OverviewPage({
                 duration: revealDuration,
                 delay: reducedMotion ? 0 : 0.12 + idx * 0.06,
               }}
-              className="brutal-card col-span-4 flex flex-col justify-between bg-[#FAF3E3] md:col-span-3 lg:col-span-3"
+              className="col-span-4 md:col-span-3 lg:col-span-3"
             >
+              <div className="brutal-card flex h-full flex-col justify-between bg-[#FAF3E3]">
               <div
                 className={`border-b-[3px] border-black px-5 py-2.5 flex items-center justify-between ${
                   isWeak ? "bg-[#FFE03D]" : cat.bg
@@ -669,6 +672,7 @@ export default function OverviewPage({
                     Cases
                   </Link>
                 )}
+              </div>
               </div>
             </motion.div>
           );

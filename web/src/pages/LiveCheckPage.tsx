@@ -520,7 +520,7 @@ export default function LiveCheckPage() {
 
       {/* Recent Live Checks History */}
       {history.length > 0 && (
-        <section className="mt-10 border-[3px] border-black bg-[#FAF3E3] p-6">
+        <section className="brutal-card mt-10 bg-[#FAF3E3] p-6">
           <h2 className="type-28 m-0 border-b-[3px] border-black pb-3 font-bold uppercase">
             Recent Live Checks ({history.length})
           </h2>
@@ -539,7 +539,7 @@ export default function LiveCheckPage() {
                   <tr
                     key={item.check_id}
                     onClick={() => setLatestResult(item)}
-                    className="cursor-pointer hover:bg-[#FFE03D]"
+                    className="cursor-pointer hover:bg-[#F2E9D5]"
                   >
                     <td className="border-[3px] border-black px-3 py-2">
                       <StatusBadge status={item.status} />
