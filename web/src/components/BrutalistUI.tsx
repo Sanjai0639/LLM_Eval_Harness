@@ -273,9 +273,10 @@ export function HeaderBar({
         <div className="flex items-center gap-4">
           <Link
             to="/"
-            className="border-[3px] border-black bg-[#7BF1A8] px-3 py-0.5 text-2xl font-bold uppercase tracking-wider text-black no-underline hover:bg-[#FFE03D]"
+            className="inline-flex items-center gap-2 border-[3px] border-black bg-[#7BF1A8] px-3 py-1 text-2xl font-bold uppercase tracking-wider text-black no-underline hover:bg-[#FFE03D]"
           >
-            LITMUS
+            <img src="/favicon.svg" alt="" className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>LITMUS</span>
           </Link>
           <span className="text-xs font-bold uppercase tracking-wider">
             LLM Eval Harness
