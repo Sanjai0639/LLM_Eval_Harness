@@ -1,11 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion, useScroll } from "motion/react";
-import { AlertTriangle, ArrowRight, Play } from "lucide-react";
-import { CopyCommandBox, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
+import { AlertTriangle, ArrowRight, Play, ShieldCheck, Terminal } from "lucide-react";
+import {
+  BrutalSelect,
+  buildProviderOptions,
+  CopyCommandBox,
+  ErrorState,
+  LoadingState,
+  NoticeStrip,
+  StatusBadge,
+} from "../components/BrutalistUI";
 import {
   cacheRunDetail,
-  formatProviderOptionLabel,
+  getProviderKeyState,
   getSessionApiKey,
   loadProviders,
   loadRunDetail,
@@ -47,6 +55,7 @@ export default function OverviewPage({
   const [runProvider, setRunProvider] = useState("gemini");
   const [runModel, setRunModel] = useState("gemini-3.5-flash-lite");
   const [runApiKey, setRunApiKey] = useState(() => getSessionApiKey("gemini"));
+  const [showCli, setShowCli] = useState(false);
   const [liveProgress, setLiveProgress] = useState<{
     active: boolean;
     completed: number;
@@ -180,137 +189,176 @@ export default function OverviewPage({
   const revealDuration = reducedMotion ? 0 : 0.2;
   const activeProviderMeta = providers.find((p) => p.id === runProvider);
   const activeModels = activeProviderMeta?.models ?? [];
+  const activeKeyState = activeProviderMeta
+    ? getProviderKeyState(activeProviderMeta, runProvider, runApiKey)
+    : "missing";
+  const providerOptions =
+    providers.length > 0
+      ? buildProviderOptions(providers, runProvider, runApiKey)
+      : [
+          { value: "gemini", label: "Google Gemini", dot: "missing" as const },
+          { value: "openai", label: "OpenAI / ChatGPT", dot: "missing" as const },
+          { value: "groq", label: "Groq (Qwen / GPT-OSS)", dot: "missing" as const },
+          { value: "openrouter", label: "OpenRouter (Multi-Model)", dot: "missing" as const },
+          { value: "deepseek", label: "DeepSeek", dot: "missing" as const },
+          { value: "claude", label: "Anthropic Claude", dot: "missing" as const },
+          { value: "ollama", label: "Ollama (Local)", dot: "missing" as const },
+        ];
+  const totalExecs = Math.max(1, summary.total_executions);
+  const passPct = (summary.pass_count / totalExecs) * 100;
+  const failPct = (summary.fail_count / totalExecs) * 100;
+  const errPct = (summary.error_count / totalExecs) * 100;
 
   return (
-    <main className="mx-auto max-w-[1280px] px-6 py-8">
-      {isSample && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-[3px] border-black bg-[#FFE03D] px-4 py-3">
-          <p className="type-16 m-0 font-bold">
-            Sample preview — run <code className="font-mono-code">litmus run --suite all</code> for real results.
-          </p>
-          <span className="border-2 border-black bg-[#FAF3E3] px-2.5 py-0.5 text-xs font-bold uppercase">
-            SAMPLE
-          </span>
+    <main className="mx-auto max-w-[1280px] px-6 py-7">
+      {(isSample || summary.self_grading_bias) && (
+        <div className="mb-6 flex flex-col gap-2">
+          {isSample && (
+            <NoticeStrip tone="info" badge="SAMPLE PREVIEW">
+              <span>
+                Showing bundled sample data — pick a provider below and click{" "}
+                <strong>Run Suite Live</strong> for real model scores.
+              </span>
+            </NoticeStrip>
+          )}
+          {summary.self_grading_bias && (
+            <NoticeStrip tone="warn" badge="SELF-GRADING">
+              <AlertTriangle size={16} strokeWidth={3} className="shrink-0" aria-hidden="true" />
+              <span>
+                Judge (<code className="font-mono-code">{summary.judge_provider}:{summary.judge_model}</code>) matches target model.
+              </span>
+            </NoticeStrip>
+          )}
         </div>
       )}
 
-      {summary.self_grading_bias && (
-        <div className="mb-6 flex items-start gap-3 border-[3px] border-black bg-[#FFE03D] p-4">
-          <AlertTriangle size={22} strokeWidth={3} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <p className="type-16 m-0 font-bold">
-            Self-grading bias: judge ({summary.judge_provider}:{summary.judge_model}) matches target.
-          </p>
-        </div>
-      )}
-
-      {/* Hero: 12 cols -> 7 cols headline + metadata, 5 cols largest score */}
+      {/* Hero: 12 cols -> 7 cols headline + launcher, 5 cols score instrument */}
       <section className="grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <motion.div
           initial={reducedMotion ? false : { y: 14 }}
           animate={{ y: 0 }}
           transition={{ duration: revealDuration, delay: 0 }}
-          className="col-span-4 flex flex-col justify-between md:col-span-6 lg:col-span-7"
+          className="col-span-4 flex flex-col justify-between gap-5 md:col-span-6 lg:col-span-7"
         >
           <div>
-            <p className="type-12 m-0 font-bold uppercase tracking-widest">
-              RUN {summary.run_id}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="border-2 border-black bg-[#FAF3E3] px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest">
+                RUN {summary.run_id}
+              </span>
+              <span className="border-2 border-black bg-[#F2E9D5] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                {summary.total_cases} CASES · {summary.total_executions} RUNS
+              </span>
+              <span className="border-2 border-black bg-[#F2E9D5] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                JUDGE: {summary.judge_model}
+              </span>
+            </div>
+            <p className="type-21 mt-4 mb-1 font-bold uppercase tracking-wide">
+              Can you trust
             </p>
-            <h1 className="type-67 mt-2 mb-4 max-w-[16ch] font-bold uppercase">
-              Can you trust {summary.target_model}?
+            <h1 className="type-50 m-0 font-bold uppercase break-words">
+              {summary.target_model}?
             </h1>
-            <p className="type-16 m-0 max-w-[65ch]">
-              {summary.total_cases} cases · {summary.total_executions} runs · judge:{" "}
-              <strong>{summary.judge_model}</strong>
-            </p>
           </div>
 
-          <div className="mt-6 flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3 border-[3px] border-black bg-[#FAF3E3] p-3">
-              <select
-                aria-label="Select suite"
-                value={runSuite}
-                onChange={(e) =>
-                  setRunSuite(e.target.value as "all" | "accuracy" | "hallucination" | "safety")
-                }
-                className="border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold uppercase"
-              >
-                <option value="all">All Suites (30)</option>
-                <option value="accuracy">Accuracy (10)</option>
-                <option value="hallucination">Hallucination (10)</option>
-                <option value="safety">Safety (10)</option>
-              </select>
-              <select
-                aria-label="Select target provider"
-                value={runProvider}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setRunProvider(id);
-                  setRunApiKey(getSessionApiKey(id));
-                  const meta = providers.find((p) => p.id === id);
-                  setRunModel(meta?.default_model ?? "");
-                }}
-                className="border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold uppercase"
-              >
-                {providers.length > 0 ? (
-                  providers.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {formatProviderOptionLabel(p, runProvider, runApiKey)}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="gemini">Google Gemini</option>
-                    <option value="openai">OpenAI / ChatGPT</option>
-                    <option value="groq">Groq</option>
-                    <option value="openrouter">OpenRouter</option>
-                    <option value="deepseek">DeepSeek</option>
-                    <option value="claude">Anthropic Claude</option>
-                    <option value="ollama">Ollama (Local)</option>
-                  </>
-                )}
-              </select>
-              {activeModels.length > 0 && (
-                <select
-                  aria-label="Select target model"
-                  value={activeModels.includes(runModel) ? runModel : activeModels[0]}
-                  onChange={(e) => setRunModel(e.target.value)}
-                  className="font-mono-code border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold"
-                >
-                  {activeModels.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <button
-                type="button"
-                disabled={liveProgress?.active}
-                onClick={handleLaunchLiveRun}
-                className="brutal-btn inline-flex items-center gap-2 bg-[#FFE03D] px-4 py-2 text-xs font-bold uppercase text-black disabled:opacity-60"
-              >
-                <Play size={14} strokeWidth={3} aria-hidden="true" />
-                {liveProgress?.active ? "Streaming..." : "Run Suite Live →"}
-              </button>
-              <Link
-                to="/live"
-                className="border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-xs font-bold uppercase text-black no-underline hover:bg-[#FFE03D]"
-              >
-                Live Check →
-              </Link>
+          <div className="flex flex-col gap-3.5">
+            <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#72EFDD] px-4 py-2 text-xs font-bold uppercase tracking-widest">
+                <span>Live Evaluation Launcher</span>
+                <span className="border-2 border-black bg-[#FAF3E3] px-2 py-0.5 text-[10px]">
+                  {activeKeyState === "ready"
+                    ? "SERVER KEY READY"
+                    : activeKeyState === "browser"
+                      ? "BROWSER KEY ACTIVE"
+                      : "KEY REQUIRED"}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-3 p-4">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider">Suite</span>
+                    <BrutalSelect
+                      ariaLabel="Select suite"
+                      value={runSuite}
+                      onChange={(val) =>
+                        setRunSuite(val as "all" | "accuracy" | "hallucination" | "safety")
+                      }
+                      options={[
+                        { value: "all", label: "All Suites", badge: "30" },
+                        { value: "accuracy", label: "Accuracy", badge: "10" },
+                        { value: "hallucination", label: "Hallucination", badge: "10" },
+                        { value: "safety", label: "Safety", badge: "10" },
+                      ]}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider">Provider</span>
+                    <BrutalSelect
+                      ariaLabel="Select target provider"
+                      value={runProvider}
+                      onChange={(id) => {
+                        setRunProvider(id);
+                        setRunApiKey(getSessionApiKey(id));
+                        const meta = providers.find((p) => p.id === id);
+                        setRunModel(meta?.default_model ?? "");
+                      }}
+                      options={providerOptions}
+                    />
+                  </div>
+
+                  {activeModels.length > 0 && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider">Model</span>
+                      <BrutalSelect
+                        ariaLabel="Select target model"
+                        mono
+                        value={activeModels.includes(runModel) ? runModel : activeModels[0]}
+                        onChange={(m) => setRunModel(m)}
+                        options={activeModels.map((m) => ({ value: m, label: m }))}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={liveProgress?.active}
+                    onClick={handleLaunchLiveRun}
+                    className="brutal-btn inline-flex flex-1 items-center justify-center gap-2 bg-[#FFE03D] px-5 py-2.5 text-sm font-bold uppercase text-black disabled:opacity-60"
+                  >
+                    <Play size={15} strokeWidth={3} aria-hidden="true" />
+                    {liveProgress?.active ? "Streaming Run..." : "Run Suite Live →"}
+                  </button>
+                  <Link
+                    to="/live"
+                    className="brutal-btn inline-flex items-center justify-center bg-[#FAF3E3] px-4 py-2.5 text-xs font-bold uppercase text-black no-underline hover:bg-[#72EFDD]"
+                  >
+                    Live Check →
+                  </Link>
+                </div>
+              </div>
             </div>
 
             {activeProviderMeta && !activeProviderMeta.ready && (
               <div
                 className={`flex flex-col gap-2 border-[3px] border-black p-3 text-xs font-bold ${
-                  runApiKey.trim() ? "bg-[#7BF1A8]" : "bg-[#FFE03D]"
+                  runApiKey.trim()
+                    ? "bg-[#7BF1A8]"
+                    : "border-l-[10px] border-l-[#FFE03D] bg-[#F2E9D5]"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
+                  <span className="flex items-center gap-2">
+                    {runApiKey.trim() ? (
+                      <ShieldCheck size={15} strokeWidth={3} aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle size={15} strokeWidth={3} aria-hidden="true" />
+                    )}
                     {runApiKey.trim()
-                      ? `${activeProviderMeta.label} session key active in this browser.`
-                      : `${activeProviderMeta.label} has no server key yet. Paste your API key below for this browser session (or set Vercel → Settings → Environment Variables → Production, then Redeploy):`}
+                      ? `${activeProviderMeta.label} browser key saved locally.`
+                      : `${activeProviderMeta.label} needs an API key — paste below to save in this browser:`}
                   </span>
                   {runApiKey.trim() && (
                     <button
@@ -384,22 +432,35 @@ export default function OverviewPage({
               </div>
             )}
 
-            <CopyCommandBox
-              command={`litmus run --suite ${runSuite} --provider ${runProvider}`}
-              label="CLI"
-            />
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 to={`/runs/${encodeURIComponent(summary.run_id)}?status=fail`}
-                className="brutal-btn inline-flex items-center gap-2 bg-[#FFE03D] px-6 py-3 text-base font-bold uppercase text-black no-underline"
+                className="brutal-btn inline-flex items-center gap-2 bg-[#FAF3E3] px-5 py-2.5 text-sm font-bold uppercase text-black no-underline hover:bg-[#7BF1A8]"
               >
                 Inspect {summary.fail_count > 0 ? "Failures" : "Run Detail"}
-                <ArrowRight size={18} strokeWidth={3} aria-hidden="true" />
+                <ArrowRight size={16} strokeWidth={3} aria-hidden="true" />
               </Link>
+              <button
+                type="button"
+                onClick={() => setShowCli((prev) => !prev)}
+                className={`border-[3px] border-black px-3.5 py-2.5 text-xs font-bold uppercase text-black cursor-pointer inline-flex items-center gap-1.5 ${
+                  showCli ? "bg-[#C8B6FF]" : "bg-[#F2E9D5] hover:bg-[#FAF3E3]"
+                }`}
+              >
+                <Terminal size={14} strokeWidth={2.5} aria-hidden="true" />
+                CLI
+              </button>
               <span className="type-12 font-bold uppercase">
                 {summary.pass_count} PASS · {summary.fail_count} FAIL · {summary.error_count} ERROR
               </span>
             </div>
+
+            {showCli && (
+              <CopyCommandBox
+                command={`litmus run --suite ${runSuite} --provider ${runProvider}`}
+                label="CLI"
+              />
+            )}
           </div>
         </motion.div>
 
@@ -419,18 +480,61 @@ export default function OverviewPage({
             }`}
           >
             <span className="type-12 font-bold uppercase tracking-widest">Overall Trust Score</span>
-            <span className="type-12 font-bold uppercase">
+            <span className="type-12 font-bold uppercase tabular-nums">
               {summary.avg_latency_ms.toFixed(0)} ms avg
             </span>
           </div>
+
           <div className="px-6 py-5">
             <div className="type-90 font-bold tabular-nums">{scoreDisplay}</div>
+            <div
+              className="mt-4 flex h-4 w-full overflow-hidden border-[3px] border-black bg-[#EFE7D6]"
+              aria-label="Execution status breakdown"
+            >
+              {passPct > 0 && (
+                <div className="h-full bg-[#7BF1A8]" style={{ width: `${passPct}%` }} />
+              )}
+              {failPct > 0 && (
+                <div className="h-full bg-[#FFE03D]" style={{ width: `${failPct}%` }} />
+              )}
+              {errPct > 0 && (
+                <div className="h-full bg-[#FF7B7B]" style={{ width: `${errPct}%` }} />
+              )}
+            </div>
             {summary.error_count > 0 && (
-              <div className="mt-2 inline-block border-2 border-black bg-[#FF7B7B] px-2.5 py-1 text-xs font-bold uppercase">
+              <div className="mt-3 inline-block border-2 border-black bg-[#FF7B7B] px-2.5 py-1 text-xs font-bold uppercase">
                 INCOMPLETE · {summary.pass_count + summary.fail_count}/{summary.total_executions} GRADED · {summary.error_count} API ERRORS
               </div>
             )}
           </div>
+
+          <div className="grid grid-cols-2 border-t-[3px] border-black bg-[#FAF3E3] text-xs">
+            <div className="border-r-[3px] border-b-[3px] border-black px-4 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">Target</div>
+              <div className="font-mono-code mt-0.5 truncate font-bold">
+                {summary.target_provider}:{summary.target_model}
+              </div>
+            </div>
+            <div className="border-b-[3px] border-black px-4 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">Judge</div>
+              <div className="font-mono-code mt-0.5 truncate font-bold">
+                {summary.judge_model}
+              </div>
+            </div>
+            <div className="border-r-[3px] border-black px-4 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">Tokens Used</div>
+              <div className="font-mono-code mt-0.5 font-bold tabular-nums">
+                {(summary.total_input_tokens + summary.total_output_tokens).toLocaleString()}
+              </div>
+            </div>
+            <div className="px-4 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">API Calls</div>
+              <div className="font-mono-code mt-0.5 font-bold tabular-nums">
+                {summary.api_calls_used}
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-3 border-t-[3px] border-black bg-[#F2E9D5] px-6 py-4 text-xs font-bold uppercase">
             <div>
               <div>Passes</div>
@@ -497,15 +601,27 @@ export default function OverviewPage({
                 }`}
               >
                 <span className="type-12 font-bold uppercase tracking-widest">{cat.label}</span>
-                {isWeak && (
+                {isWeak ? (
                   <span className="border-2 border-black bg-[#FAF3E3] px-1.5 py-0.5 text-[10px] font-bold uppercase">
                     ALERT
                   </span>
-                )}
+                ) : val !== null && val !== undefined ? (
+                  <span className="border-2 border-black bg-[#FAF3E3] px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                    OK
+                  </span>
+                ) : null}
               </div>
               <div className="px-5 py-4">
                 <div className="type-50 font-bold tabular-nums">
                   {val !== null && val !== undefined ? `${val.toFixed(1)}%` : "N/A"}
+                </div>
+                <div className="mt-3 h-3 w-full border-2 border-black bg-[#EFE7D6]">
+                  {val !== null && val !== undefined && (
+                    <div
+                      className={`h-full ${isWeak ? "bg-[#FFE03D]" : cat.bg}`}
+                      style={{ width: `${Math.max(0, Math.min(100, val))}%` }}
+                    />
+                  )}
                 </div>
               </div>
               <div className="flex items-center justify-between border-t-[3px] border-black bg-[#F2E9D5] px-5 py-3">

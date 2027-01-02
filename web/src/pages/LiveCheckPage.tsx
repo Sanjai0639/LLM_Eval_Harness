@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, Play, ShieldCheck, Square } from "lucide-react";
-import { StatusBadge } from "../components/BrutalistUI";
+import { BrutalSelect, buildProviderOptions, StatusBadge } from "../components/BrutalistUI";
 import {
-  formatProviderOptionLabel,
   getSessionApiKey,
   loadLiveChecks,
   loadProviders,
@@ -220,70 +219,64 @@ export default function LiveCheckPage() {
           </div>
           <div className="flex flex-col gap-5 px-6 pb-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
+            <div className="flex flex-col gap-1.5 text-xs font-bold uppercase">
               <span>Check Category</span>
-              <select
+              <BrutalSelect
+                ariaLabel="Check Category"
                 value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as "hallucination" | "accuracy" | "safety")
+                onChange={(val) =>
+                  setCategory(val as "hallucination" | "accuracy" | "safety")
                 }
-                className="border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm font-bold"
-              >
-                <option value="hallucination">Hallucination</option>
-                <option value="accuracy">Accuracy</option>
-                <option value="safety">Safety</option>
-              </select>
-            </label>
+                options={[
+                  { value: "hallucination", label: "Hallucination" },
+                  { value: "accuracy", label: "Accuracy" },
+                  { value: "safety", label: "Safety" },
+                ]}
+              />
+            </div>
 
-            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
+            <div className="flex flex-col gap-1.5 text-xs font-bold uppercase">
               <span>Provider</span>
-              <select
+              <BrutalSelect
+                ariaLabel="Provider"
                 value={provider}
-                onChange={(e) => handleProviderChange(e.target.value)}
-                className="border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm font-bold"
-              >
-                {providers.length > 0 ? (
-                  providers.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {formatProviderOptionLabel(p, provider, apiKey)}
-                    </option>
-                  ))
-                ) : (
-                  <>
-                    <option value="gemini">Google Gemini</option>
-                    <option value="openai">OpenAI / ChatGPT</option>
-                    <option value="groq">Groq</option>
-                    <option value="openrouter">OpenRouter</option>
-                    <option value="deepseek">DeepSeek</option>
-                    <option value="claude">Anthropic Claude</option>
-                    <option value="ollama">Ollama (Local)</option>
-                  </>
-                )}
-              </select>
-            </label>
+                onChange={(val) => handleProviderChange(val)}
+                options={
+                  providers.length > 0
+                    ? buildProviderOptions(providers, provider, apiKey)
+                    : [
+                        { value: "gemini", label: "Google Gemini", dot: "missing" },
+                        { value: "openai", label: "OpenAI / ChatGPT", dot: "missing" },
+                        { value: "groq", label: "Groq (Qwen / GPT-OSS)", dot: "missing" },
+                        { value: "openrouter", label: "OpenRouter (Multi-Model)", dot: "missing" },
+                        { value: "deepseek", label: "DeepSeek", dot: "missing" },
+                        { value: "claude", label: "Anthropic Claude", dot: "missing" },
+                        { value: "ollama", label: "Ollama (Local)", dot: "missing" },
+                      ]
+                }
+              />
+            </div>
 
-            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase">
+            <div className="flex flex-col gap-1.5 text-xs font-bold uppercase">
               <span>Model</span>
               {availableModels.length > 0 && !customModelMode ? (
-                <select
+                <BrutalSelect
+                  ariaLabel="Model"
+                  mono
                   value={availableModels.includes(model) ? model : "__custom__"}
-                  onChange={(e) => {
-                    if (e.target.value === "__custom__") {
+                  onChange={(val) => {
+                    if (val === "__custom__") {
                       setCustomModelMode(true);
                       setModel("");
                     } else {
-                      setModel(e.target.value);
+                      setModel(val);
                     }
                   }}
-                  className="font-mono-code border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm font-bold"
-                >
-                  {availableModels.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                  <option value="__custom__">Custom model ID...</option>
-                </select>
+                  options={[
+                    ...availableModels.map((m) => ({ value: m, label: m })),
+                    { value: "__custom__", label: "Custom model ID..." },
+                  ]}
+                />
               ) : (
                 <div className="flex gap-1.5">
                   <input
@@ -291,7 +284,7 @@ export default function LiveCheckPage() {
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
                     placeholder={selectedProviderMeta?.default_model ?? "model-id"}
-                    className="font-mono-code w-full border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-sm"
+                    className="font-mono-code w-full border-[3px] border-black bg-[#FAF3E3] px-3 py-2 text-xs font-bold"
                   />
                   {availableModels.length > 0 && (
                     <button
@@ -307,13 +300,15 @@ export default function LiveCheckPage() {
                   )}
                 </div>
               )}
-            </label>
+            </div>
           </div>
 
           {selectedProviderMeta && !selectedProviderMeta.ready && (
             <div
               className={`flex flex-col gap-2 border-[3px] border-black p-3 text-xs font-bold ${
-                apiKey.trim() ? "bg-[#7BF1A8]" : "bg-[#FFE03D]"
+                apiKey.trim()
+                  ? "bg-[#7BF1A8]"
+                  : "border-l-[10px] border-l-[#FFE03D] bg-[#F2E9D5]"
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 uppercase">
@@ -324,8 +319,8 @@ export default function LiveCheckPage() {
                     <AlertTriangle size={16} strokeWidth={3} aria-hidden="true" />
                   )}
                   {apiKey.trim()
-                    ? `${selectedProviderMeta.label} session key active in this browser`
-                    : `${selectedProviderMeta.label} has no server key — paste your key below for this session:`}
+                    ? `${selectedProviderMeta.label} browser key saved locally`
+                    : `${selectedProviderMeta.label} needs an API key — paste below to save in this browser:`}
                 </div>
                 {apiKey.trim() && (
                   <button
@@ -405,7 +400,7 @@ export default function LiveCheckPage() {
           </div>
 
           {submitError && (
-            <div className="border-[3px] border-black bg-[#FFE03D] p-3 text-sm font-bold">
+            <div className="border-[3px] border-black bg-[#FF7B7B] p-3 text-sm font-bold">
               {submitError}
             </div>
           )}

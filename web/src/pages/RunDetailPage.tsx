@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
+import { BrutalSelect, ErrorState, LoadingState, StatusBadge } from "../components/BrutalistUI";
 import { loadRunDetail } from "../data/api";
 import type { RunDetailResponse, RunSummary } from "../types";
 
@@ -85,24 +85,25 @@ export default function RunDetailPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {runs.length > 1 && (
-            <label className="flex items-center gap-2 text-xs font-bold uppercase">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase">
               <span>History</span>
-              <select
+              <BrutalSelect
+                ariaLabel="Select run history"
+                mono
+                triggerBg="bg-[#C8B6FF]"
+                className="min-w-[230px]"
                 value={data.summary.run_id}
-                onChange={(e) => {
-                  const id = e.target.value;
+                onChange={(id) => {
                   onSelectRun?.(id);
                   navigate(`/runs/${encodeURIComponent(id)}`);
                 }}
-                className="font-mono-code border-[3px] border-black bg-[#C8B6FF] px-2.5 py-2 text-xs font-bold text-black"
-              >
-                {runs.map((r) => (
-                  <option key={r.run_id} value={r.run_id}>
-                    {r.run_id} · {r.target_model} ({r.overall_score ?? "N/A"}%)
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={runs.map((r) => ({
+                  value: r.run_id,
+                  label: `${r.run_id} · ${r.target_model}`,
+                  badge: `${r.overall_score ?? "N/A"}%`,
+                }))}
+              />
+            </div>
           )}
           <Link
             to="/"

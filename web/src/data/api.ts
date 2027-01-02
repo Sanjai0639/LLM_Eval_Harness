@@ -62,19 +62,30 @@ export function setSessionApiKey(provider: string, key: string): void {
   }
 }
 
+export type ProviderKeyState = "ready" | "browser" | "missing";
+
+export function getProviderKeyState(
+  provider: ProviderInfo,
+  activeProvider?: string,
+  activeKey?: string
+): ProviderKeyState {
+  if (provider.ready) return "ready";
+  const sessionKey =
+    activeProvider === provider.id && activeKey !== undefined
+      ? activeKey
+      : getSessionApiKey(provider.id);
+  return sessionKey.trim() ? "browser" : "missing";
+}
+
 export function formatProviderOptionLabel(
   provider: ProviderInfo,
   activeProvider?: string,
   activeKey?: string
 ): string {
-  if (provider.ready) return `${provider.label} (READY)`;
-  const sessionKey =
-    activeProvider === provider.id && activeKey !== undefined
-      ? activeKey
-      : getSessionApiKey(provider.id);
-  return sessionKey.trim()
-    ? `${provider.label} (READY · BROWSER)`
-    : `${provider.label} (NEEDS KEY)`;
+  const state = getProviderKeyState(provider, activeProvider, activeKey);
+  if (state === "ready") return `${provider.label} (READY)`;
+  if (state === "browser") return `${provider.label} (READY · BROWSER)`;
+  return `${provider.label} (NEEDS KEY)`;
 }
 
 export async function loadProviders(): Promise<ProviderInfo[]> {
