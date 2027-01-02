@@ -115,7 +115,7 @@ def resolve_judge_provider(cfg: AppConfig) -> tuple[str, str, bool]:
         ):
             for cand_prov, env_vars, default_mod in (
                 ("openai", ("OPENAI_API_KEY", "OPENAI_BASE_URL"), "gpt-4o-mini"),
-                ("groq", ("GROQ_API_KEY",), "llama-3.3-70b-versatile"),
+                ("groq", ("GROQ_API_KEY",), "qwen/qwen3.8-27b"),
                 ("openrouter", ("OPENROUTER_API_KEY",), "meta-llama/llama-3.3-70b-instruct:free"),
                 ("deepseek", ("DEEPSEEK_API_KEY",), "deepseek-chat"),
             ):
