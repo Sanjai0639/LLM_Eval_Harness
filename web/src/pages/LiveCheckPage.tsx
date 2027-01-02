@@ -210,7 +210,7 @@ export default function LiveCheckPage() {
       <section className="mt-6 grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="brutal-shadow col-span-4 flex flex-col gap-5 border-[3px] border-black bg-[#FAF3E3] md:col-span-6 lg:col-span-7"
+          className="brutal-card col-span-4 flex flex-col gap-5 bg-[#FAF3E3] md:col-span-6 lg:col-span-7"
         >
           <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3 text-xs font-bold uppercase tracking-widest">
             {mode === "ask_and_check"
@@ -440,7 +440,7 @@ export default function LiveCheckPage() {
         {/* Live Verdict Card */}
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-5">
           {!latestResult ? (
-            <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
+            <div className="brutal-card bg-[#FAF3E3]">
               <div className="border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3 text-xs font-bold uppercase tracking-widest">
                 Result
               </div>
@@ -452,7 +452,7 @@ export default function LiveCheckPage() {
               </div>
             </div>
           ) : (
-            <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
+            <div className="brutal-card bg-[#FAF3E3]">
               <div
                 className={`flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-black px-6 py-3 ${
                   latestResult.status === "pass"

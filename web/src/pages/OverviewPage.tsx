@@ -54,6 +54,7 @@ export default function OverviewPage({
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [runProvider, setRunProvider] = useState("gemini");
   const [runModel, setRunModel] = useState("gemini-3.5-flash-lite");
+  const [customModelMode, setCustomModelMode] = useState(false);
   const [runApiKey, setRunApiKey] = useState(() => getSessionApiKey("gemini"));
   const [showCli, setShowCli] = useState(false);
   const [liveProgress, setLiveProgress] = useState<{
@@ -261,7 +262,7 @@ export default function OverviewPage({
           </div>
 
           <div className="flex flex-col gap-3.5">
-            <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
+            <div className="brutal-card bg-[#FAF3E3]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#72EFDD] px-4 py-2 text-xs font-bold uppercase tracking-widest">
                 <span>Live Evaluation Launcher</span>
                 <span className="border-2 border-black bg-[#FAF3E3] px-2 py-0.5 text-[10px]">
@@ -299,6 +300,7 @@ export default function OverviewPage({
                       value={runProvider}
                       onChange={(id) => {
                         setRunProvider(id);
+                        setCustomModelMode(false);
                         setRunApiKey(getSessionApiKey(id));
                         const meta = providers.find((p) => p.id === id);
                         setRunModel(meta?.default_model ?? "");
@@ -310,13 +312,46 @@ export default function OverviewPage({
                   {activeModels.length > 0 && (
                     <div className="flex flex-col gap-1">
                       <span className="text-[11px] font-bold uppercase tracking-wider">Model</span>
-                      <BrutalSelect
-                        ariaLabel="Select target model"
-                        mono
-                        value={activeModels.includes(runModel) ? runModel : activeModels[0]}
-                        onChange={(m) => setRunModel(m)}
-                        options={activeModels.map((m) => ({ value: m, label: m }))}
-                      />
+                      {!customModelMode ? (
+                        <BrutalSelect
+                          ariaLabel="Select target model"
+                          mono
+                          value={activeModels.includes(runModel) ? runModel : "__custom__"}
+                          onChange={(m) => {
+                            if (m === "__custom__") {
+                              setCustomModelMode(true);
+                              setRunModel("");
+                            } else {
+                              setRunModel(m);
+                            }
+                          }}
+                          options={[
+                            ...activeModels.map((m) => ({ value: m, label: m })),
+                            { value: "__custom__", label: "Custom model ID..." },
+                          ]}
+                        />
+                      ) : (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            aria-label="Custom model ID"
+                            value={runModel}
+                            onChange={(e) => setRunModel(e.target.value)}
+                            placeholder={activeProviderMeta?.default_model ?? "model-id"}
+                            className="font-mono-code w-full border-[3px] border-black bg-[#FAF3E3] px-2.5 py-2 text-xs font-bold"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomModelMode(false);
+                              setRunModel(activeProviderMeta?.default_model ?? activeModels[0]);
+                            }}
+                            className="border-[3px] border-black bg-[#F2E9D5] px-2 text-xs font-bold uppercase cursor-pointer"
+                          >
+                            List
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -468,7 +503,7 @@ export default function OverviewPage({
           initial={reducedMotion ? false : { y: 14 }}
           animate={{ y: 0 }}
           transition={{ duration: revealDuration, delay: reducedMotion ? 0 : 0.06 }}
-          className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-[#FAF3E3] md:col-span-6 lg:col-span-5"
+          className="brutal-card col-span-4 flex flex-col justify-between bg-[#FAF3E3] md:col-span-6 lg:col-span-5"
         >
           <div
             className={`flex items-center justify-between border-b-[3px] border-black px-6 py-3 ${
@@ -593,7 +628,7 @@ export default function OverviewPage({
                 duration: revealDuration,
                 delay: reducedMotion ? 0 : 0.12 + idx * 0.06,
               }}
-              className="brutal-shadow col-span-4 flex flex-col justify-between border-[3px] border-black bg-[#FAF3E3] md:col-span-3 lg:col-span-3"
+              className="brutal-card col-span-4 flex flex-col justify-between bg-[#FAF3E3] md:col-span-3 lg:col-span-3"
             >
               <div
                 className={`border-b-[3px] border-black px-5 py-2.5 flex items-center justify-between ${
@@ -642,7 +677,7 @@ export default function OverviewPage({
 
       {/* Multi-Model Comparison Table when multiple runs exist */}
       {runs.length > 1 && (
-        <section className="mt-10 border-[3px] border-black bg-[#FAF3E3] p-6">
+        <section className="brutal-card mt-10 bg-[#FAF3E3] p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-black pb-3">
             <h2 className="type-28 m-0 font-bold uppercase">Model Comparison</h2>
             <span className="type-12 font-bold uppercase">{runs.length} recorded runs</span>
@@ -706,7 +741,7 @@ export default function OverviewPage({
       )}
 
       {/* Changes since last run (fixed cases only) */}
-      <section className="mt-10 border-[3px] border-black bg-[#FAF3E3] p-6">
+      <section className="brutal-card mt-10 bg-[#FAF3E3] p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-black pb-3">
           <h2 className="type-28 m-0 font-bold uppercase">
             Changes Since Previous Run (Fixed Cases Only)
@@ -734,7 +769,7 @@ export default function OverviewPage({
               </thead>
               <tbody>
                 {fixed_diff.map((d) => (
-                  <tr key={d.case_id} className="hover:bg-[#FFE03D]">
+                  <tr key={d.case_id} className="hover:bg-[#F2E9D5]">
                     <td className="font-mono-code border-[3px] border-black px-3 py-2 text-sm font-bold">
                       {d.case_id}
                     </td>

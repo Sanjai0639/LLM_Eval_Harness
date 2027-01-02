@@ -211,7 +211,7 @@ export default function RunDetailPage({
                           setExpandedId(isExpanded ? null : c.case_id);
                         }
                       }}
-                      className="cursor-pointer border-b-[3px] border-black transition-colors hover:bg-[#FFE03D] focus:bg-[#FFE03D]"
+                      className="cursor-pointer border-b-[3px] border-black transition-colors hover:bg-[#F2E9D5] focus:bg-[#F2E9D5]"
                     >
                       <td className="font-mono-code px-2.5 py-3 text-sm font-bold whitespace-nowrap sm:px-3">
                         <span className="inline-flex items-center gap-1.5">

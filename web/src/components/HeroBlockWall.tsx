@@ -113,7 +113,7 @@ function StaticSvgFallback({
   const height = rows * (size + gap) + 24;
 
   return (
-    <div className="relative border-[3px] border-black bg-[#FAF3E3] p-4">
+    <div className="brutal-card bg-[#FAF3E3] p-4">
       <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase">
         <span>{displayBlocks.length} Cases</span>
         <span>{hovered ? hovered : "Click yellow blocks to inspect"}</span>
@@ -127,7 +127,9 @@ function StaticSvgFallback({
         {displayBlocks.map((b, idx) => {
           const col = idx % cols;
           const row = Math.floor(idx / cols);
-          const offset = b.status === "fail" ? -4 : 0;
+          const caseLabel = `${b.case_id} (${b.status.toUpperCase()})`;
+          const isHovered = hovered === caseLabel;
+          const offset = isHovered ? -5 : b.status === "fail" ? -3 : 0;
           const x = 12 + col * (size + gap) + offset;
           const y = 12 + row * (size + gap) + offset;
           const fill =
@@ -136,12 +138,12 @@ function StaticSvgFallback({
             <g
               key={`${b.case_id}-${idx}`}
               onClick={() => onSelectCase(b.case_id)}
-              onMouseEnter={() => setHovered(`${b.case_id} (${b.status.toUpperCase()})`)}
+              onMouseEnter={() => setHovered(caseLabel)}
               onMouseLeave={() => setHovered(null)}
               style={{ cursor: "pointer" }}
             >
-              {b.status === "fail" && (
-                <rect x={x + 4} y={y + 4} width={size} height={size} fill="#000000" />
+              {(b.status === "fail" || isHovered) && (
+                <rect x={x + 5} y={y + 5} width={size} height={size} fill="#000000" />
               )}
               <rect
                 x={x}
@@ -150,7 +152,7 @@ function StaticSvgFallback({
                 height={size}
                 fill={fill}
                 stroke="#000000"
-                strokeWidth={2.5}
+                strokeWidth={isHovered ? 3 : 2.5}
               />
             </g>
           );
@@ -232,6 +234,7 @@ export default function HeroBlockWall({
     const meshes: Array<{
       mesh: THREE.Mesh;
       data: PositionedBlock;
+      hoverWeight: number;
     }> = [];
 
     const boxGeo = new THREE.BoxGeometry(0.68, 0.68, 0.42);
@@ -251,11 +254,12 @@ export default function HeroBlockWall({
       mesh.position.set(...item.wallPos);
       mesh.userData = { caseId: item.case_id, status: item.status, clickable: item.clickable };
       group.add(mesh);
-      meshes.push({ mesh, data: item });
+      meshes.push({ mesh, data: item, hoverWeight: 0 });
     });
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-99, -99);
+    let hoveredMesh: THREE.Mesh | null = null;
     let isVisible = true;
     let rafId = 0;
     let smoothed = progressRef.current;
@@ -284,7 +288,9 @@ export default function HeroBlockWall({
         false
       );
       if (hits.length > 0 && hits[0].object.userData.clickable) {
-        const { caseId, status } = hits[0].object.userData as {
+        const hitMesh = hits[0].object as THREE.Mesh;
+        hoveredMesh = hitMesh;
+        const { caseId, status } = hitMesh.userData as {
           caseId: string;
           status: string;
         };
@@ -296,9 +302,16 @@ export default function HeroBlockWall({
           y: e.clientY - rect.top,
         });
       } else {
+        hoveredMesh = null;
         renderer.domElement.style.cursor = "default";
         setHoveredInfo(null);
       }
+    };
+
+    const handlePointerLeave = () => {
+      hoveredMesh = null;
+      renderer.domElement.style.cursor = "default";
+      setHoveredInfo(null);
     };
 
     const handleClick = (e: MouseEvent) => {
@@ -334,10 +347,18 @@ export default function HeroBlockWall({
       group.rotation.y = -0.18 + smoothed * 0.18;
       group.rotation.x = 0.08 - smoothed * 0.08;
 
-      for (const { mesh, data } of meshes) {
+      for (const entry of meshes) {
+        const { mesh, data } = entry;
+        const targetHover = mesh === hoveredMesh ? 1 : 0;
+        entry.hoverWeight += (targetHover - entry.hoverWeight) * 0.24;
+        const hw = entry.hoverWeight;
+
         mesh.position.x = data.wallPos[0] + (data.stackPos[0] - data.wallPos[0]) * smoothed;
-        mesh.position.y = data.wallPos[1] + (data.stackPos[1] - data.wallPos[1]) * smoothed;
-        mesh.position.z = data.wallPos[2] + (data.stackPos[2] - data.wallPos[2]) * smoothed;
+        mesh.position.y =
+          data.wallPos[1] + (data.stackPos[1] - data.wallPos[1]) * smoothed + hw * 0.08;
+        mesh.position.z =
+          data.wallPos[2] + (data.stackPos[2] - data.wallPos[2]) * smoothed + hw * 0.95;
+        mesh.scale.setScalar(1 + hw * 0.18);
       }
 
       renderer.render(scene, camera);
@@ -345,6 +366,7 @@ export default function HeroBlockWall({
 
     window.addEventListener("resize", handleResize);
     renderer.domElement.addEventListener("pointermove", handlePointerMove);
+    renderer.domElement.addEventListener("pointerleave", handlePointerLeave);
     renderer.domElement.addEventListener("click", handleClick);
     animate();
 
@@ -353,6 +375,7 @@ export default function HeroBlockWall({
       observer.disconnect();
       window.removeEventListener("resize", handleResize);
       renderer.domElement.removeEventListener("pointermove", handlePointerMove);
+      renderer.domElement.removeEventListener("pointerleave", handlePointerLeave);
       renderer.domElement.removeEventListener("click", handleClick);
       boxGeo.dispose();
       edgesGeo.dispose();
@@ -369,7 +392,7 @@ export default function HeroBlockWall({
   }
 
   return (
-    <div className="relative border-[3px] border-black bg-[#FAF3E3]">
+    <div className="brutal-card bg-[#FAF3E3]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-black bg-[#72EFDD] px-4 py-2 text-xs font-bold uppercase">
         <span>
           {blocks.length} Cases — click yellow blocks to inspect

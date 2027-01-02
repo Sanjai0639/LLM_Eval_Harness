@@ -84,9 +84,26 @@ body {
   line-height: 1.35;
 }
 
-/* Primary block shadow & tactile button micro-interactions */
+/* Primary block shadow & tactile micro-interactions */
 .brutal-shadow {
   box-shadow: 6px 6px 0 #000000;
+}
+
+.brutal-card {
+  position: relative;
+  border: 3px solid #000000;
+  box-shadow: 6px 6px 0 #000000;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.brutal-card:hover,
+.brutal-card:focus-within {
+  z-index: 20;
+}
+
+.brutal-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 10px 10px 0 #000000;
 }
 
 .brutal-btn {
@@ -116,6 +133,8 @@ select:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .brutal-card,
+  .brutal-card:hover,
   .brutal-btn,
   .brutal-btn:hover,
   .brutal-btn:active {

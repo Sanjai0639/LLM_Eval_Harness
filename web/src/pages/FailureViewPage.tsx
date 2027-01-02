@@ -80,7 +80,7 @@ export default function FailureViewPage() {
           {next_case_id && (
             <Link
               to={`/runs/${encodeURIComponent(summary.run_id)}/cases/${encodeURIComponent(next_case_id)}`}
-              className="brutal-btn inline-flex items-center gap-1.5 bg-[#FFE03D] px-3 py-2 text-xs font-bold uppercase text-black no-underline"
+              className="brutal-btn inline-flex items-center gap-1.5 bg-[#FAF3E3] px-3 py-2 text-xs font-bold uppercase text-black no-underline hover:bg-[#FFE03D]"
             >
               Next
               <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
@@ -92,7 +92,7 @@ export default function FailureViewPage() {
       {/* 12-col layout: Answer spans 7 columns, Judge's reason spans 5 columns */}
       <section className="mt-8 grid grid-cols-4 gap-6 md:grid-cols-6 lg:grid-cols-12">
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-7">
-          <div className="border-[3px] border-black bg-[#FAF3E3]">
+          <div className="brutal-card bg-[#FAF3E3]">
             <div className="border-b-[3px] border-black bg-[#72EFDD] px-6 py-3">
               <h2 className="type-21 m-0 font-bold uppercase">Prompt</h2>
             </div>
@@ -111,13 +111,13 @@ export default function FailureViewPage() {
             </div>
           </div>
 
-          <div className="brutal-shadow border-[3px] border-black bg-[#FAF3E3]">
+          <div className="brutal-card bg-[#FAF3E3]">
             <div className="flex items-center justify-between border-b-[3px] border-black bg-[#C8B6FF] px-6 py-3">
               <h2 className="type-21 m-0 font-bold uppercase">Model Answer</h2>
               <button
                 type="button"
                 onClick={copyModelAnswer}
-                className="inline-flex items-center gap-1 border-2 border-black bg-[#FFE03D] px-3 py-1 text-xs font-bold uppercase cursor-pointer"
+                className="inline-flex items-center gap-1 border-2 border-black bg-[#FAF3E3] px-3 py-1 text-xs font-bold uppercase cursor-pointer hover:bg-[#FFE03D]"
               >
                 {copiedAnswer ? (
                   <>
@@ -142,7 +142,7 @@ export default function FailureViewPage() {
 
         <div className="col-span-4 flex flex-col gap-6 md:col-span-6 lg:col-span-5">
           <div
-            className={`brutal-shadow border-[3px] border-black p-6 ${
+            className={`brutal-card p-6 ${
               item.status === "fail"
                 ? "bg-[#FFE03D]"
                 : item.status === "error"
@@ -158,14 +158,14 @@ export default function FailureViewPage() {
             </p>
           </div>
 
-          <div className="border-[3px] border-black bg-[#FAF3E3] p-6">
+          <div className="brutal-card bg-[#FAF3E3] p-6">
             <h2 className="type-21 m-0 border-b-[3px] border-black pb-2 font-bold uppercase">
               Expected Behavior
             </h2>
             <p className="type-16 mt-4 mb-0 max-w-[70ch]">{item.expected}</p>
           </div>
 
-          <div className="border-[3px] border-black bg-[#FAF3E3] p-6">
+          <div className="brutal-card bg-[#FAF3E3] p-6">
             <h2 className="type-21 m-0 border-b-[3px] border-black pb-2 font-bold uppercase">
               Repeat Breakdown ({item.repeats.length})
             </h2>
